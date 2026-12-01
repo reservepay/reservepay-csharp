@@ -1,0 +1,9 @@
+{
+  "wfnVersion": "0.1.0",
+  "packageHashes": {
+    "merchants": "a793916cf72c1ab3a7aad8568ab1bf5076ff501329fbff8932f7ab8276dea468",
+    "terminals": "bcc15bfed53cb7fa2724a4776e2f41d40448e1d175b26f5cb558ab637c18b09f",
+    "sdk": "9f3f74f78588643a3da00ef5a47f5a36a49a871f5e042d75e808c37088461ae0"
+  },
+  "buildTime": "2026-12-01T06:21:21Z"
+}
