@@ -52,11 +52,13 @@ cat > buildinfo.json.tmp <<EOF
 EOF
 mv buildinfo.json.tmp buildinfo.json
 
-# Check the generated clients compile (needs dotnet). To build against a local webfunction-csharp checkout, set
-# WEBFUNCTION_PROJECT to the path of its WebFunction.csproj
-if command -v dotnet >/dev/null 2>&1; then
-  dotnet build ./src/Reservepay/Reservepay.csproj ${WEBFUNCTION_PROJECT:+-p:WebFunctionProject="$WEBFUNCTION_PROJECT"}
-  echo "Clients generated and 'dotnet build' passed"
-else
-  echo "Install the .NET SDK and run 'dotnet build' to check the generated clients compile"
-fi
+# ** Temporarily remove build check until webfunction-csharp published on NuGet **
+
+# # Check the generated clients compile (needs dotnet). To build against a local webfunction-csharp checkout, set
+# # WEBFUNCTION_PROJECT to the path of its WebFunction.csproj
+# if command -v dotnet >/dev/null 2>&1; then
+#   dotnet build ./src/Reservepay/Reservepay.csproj ${WEBFUNCTION_PROJECT:+-p:WebFunctionProject="$WEBFUNCTION_PROJECT"}
+#   echo "Clients generated and 'dotnet build' passed"
+# else
+#   echo "Install the .NET SDK and run 'dotnet build' to check the generated clients compile"
+# fi
