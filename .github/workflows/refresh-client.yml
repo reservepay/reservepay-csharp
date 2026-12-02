@@ -88,13 +88,17 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Commit, tag and push
+      - name: Commit, tag, push and release
         if: steps.changes.outputs.changed == 'true'
         env:
           BRANCH: ${{ github.ref_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # The previous buildinfo.json, for the release notes (empty object on the very first run)
+          prev="$(git show HEAD:buildinfo.json 2>/dev/null || echo '{}')"
 
           git add -A
           git commit --quiet -m "Refresh clients" -m "$(jq -r '"wfn " + .wfnVersion, (.packageHashes | to_entries[] | "\(.key): \(.value)")' buildinfo.json)"
@@ -112,3 +116,15 @@ jobs:
           # --atomic: the branch and the tag both go, or neither does (e.g. if someone else pushed meanwhile)
           git push --atomic origin "HEAD:refs/heads/$BRANCH" "refs/tags/$tag"
           echo "Pushed $tag" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          # Release notes: the wfn version used, and the package hashes, flagging the ones that changed
+          notes="$(jq -r --argjson prev "$prev" '
+            "Generated with wfn \(.wfnVersion)" + (if (($prev.wfnVersion // .wfnVersion) != .wfnVersion) then " (previously \($prev.wfnVersion))" else "" end),
+            "",
+            "Package hashes:",
+            (.packageHashes | to_entries[] | "- \(.key): \(.value)" + (if (($prev.packageHashes[.key] // "") != .value) then " (changed)" else "" end))
+          ' buildinfo.json)"
+
+          # The tag already exists on the remote, so attach the release to it rather than letting GitHub create one
+          gh release create "$tag" --verify-tag --latest --title "$tag" --notes "$notes"
+          echo "Released $tag" | tee -a "$GITHUB_STEP_SUMMARY"
