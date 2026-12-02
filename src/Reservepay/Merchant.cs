@@ -2695,27 +2695,27 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("external_id")] string? ExternalId = null,
         /// <summary>
-        /// The first 6 digits of the card number. Null for non-card payment methods or card payments without a token.
+        /// The first 6 digits of the card number. Includes EDC payments, using the card the partner app reports at capture. Null for non-card payment methods or card payments without card details, such as an EDC payment before capture.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_first_digits")] string? CardFirstDigits = null,
         /// <summary>
-        /// The last 2 digits of the card number. Null for non-card payment methods or card payments without a token.
+        /// The last 2 digits of the card number. Includes EDC payments, using the card the partner app reports at capture. Null for non-card payment methods or card payments without card details, such as an EDC payment before capture.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_last_digits")] string? CardLastDigits = null,
         /// <summary>
-        /// The card number with the first 6 and last 2 digits visible and the rest masked. Null for non-card payment methods or card payments without a token.
+        /// The card number with the first 6 and last 2 digits visible and the rest masked. Includes EDC payments, using the card the partner app reports at capture. Null for non-card payment methods or card payments without card details, such as an EDC payment before capture.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_masked_number")] string? CardMaskedNumber = null,
         /// <summary>
-        /// The card network, such as visa or mastercard. Null for non-card payment methods or card payments without a token.
+        /// The card network, such as visa or mastercard. Includes EDC payments, using the card the partner app reports at capture. Null for non-card payment methods or card payments without card details, such as an EDC payment before capture.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_network")] string? CardNetwork = null,
         /// <summary>
-        /// The cardholder's name as entered on the card. Null for non-card payment methods, card payments without a token, or when no name was entered.
+        /// The cardholder's name as entered on the card. Null for non-card payment methods, card payments without card details, or when no name was entered. Always null for EDC payments, as the partner app only reports the card number digits.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("cardholder_name")] string? CardholderName = null,
         /// <summary>
-        /// The card's expiration date as captured, usually in MM/YY format. Null for non-card payment methods, card payments without a token, or when no expiration date was captured.
+        /// The card's expiration date as captured, usually in MM/YY format. Null for non-card payment methods, card payments without card details, or when no expiration date was captured. Always null for EDC payments, as the partner app only reports the card number digits.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_expiration_date")] string? CardExpirationDate = null,
         /// <summary>
@@ -2922,6 +2922,10 @@ public sealed class Client
         /// Filter by contact ID. Accepts either internal UID (starting with `ctc_` ) or external ID. Examples: `ctc_1234567890` or `ext_1234567890`
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string? ContactId = null,
+        /// <summary>
+        /// Filter by the payout batch that created the payout. Example: `bat_1234567890`
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("batch_id")] string? BatchId = null,
         /// <summary>
         /// Full-text search across payout content. Searches payout method names. Uses fuzzy matching for partial text matches.
         /// </summary>
@@ -3635,6 +3639,7 @@ public sealed class Client
         Prepared,
         Processing,
         Completed,
+        Failed,
     }
 
     private sealed class FindBatchResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<FindBatchResultStatusChoice>
@@ -3649,6 +3654,7 @@ public sealed class Client
                 "PREPARED" => FindBatchResultStatusChoice.Prepared,
                 "PROCESSING" => FindBatchResultStatusChoice.Processing,
                 "COMPLETED" => FindBatchResultStatusChoice.Completed,
+                "FAILED" => FindBatchResultStatusChoice.Failed,
                 _ => throw new System.Text.Json.JsonException($"unknown value for FindBatchResultStatusChoice: {wire}"),
             };
         }
@@ -3662,6 +3668,7 @@ public sealed class Client
                 case FindBatchResultStatusChoice.Prepared: writer.WriteStringValue("PREPARED"); break;
                 case FindBatchResultStatusChoice.Processing: writer.WriteStringValue("PROCESSING"); break;
                 case FindBatchResultStatusChoice.Completed: writer.WriteStringValue("COMPLETED"); break;
+                case FindBatchResultStatusChoice.Failed: writer.WriteStringValue("FAILED"); break;
                 default: throw new System.Text.Json.JsonException($"unknown FindBatchResultStatusChoice member: {value}");
             }
         }
@@ -3687,6 +3694,10 @@ public sealed class Client
         /// The timestamp when the batch was created.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// True when any payout in this batch is still in the requested state.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("awaiting_authorization")] bool AwaitingAuthorization,
         /// <summary>
         /// The URL to download the result xlsx file. Present when the batch has completed.
         /// </summary>
@@ -4108,6 +4119,39 @@ public sealed class Client
     }
 
     /// <summary>
+    /// FindDisputeResultChallengeFeeWaivedChoice is the closed set of legal values for "challenge_fee_waived".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(FindDisputeResultChallengeFeeWaivedChoiceConverter))]
+    public enum FindDisputeResultChallengeFeeWaivedChoice
+    {
+        True,
+        False,
+    }
+
+    private sealed class FindDisputeResultChallengeFeeWaivedChoiceConverter : System.Text.Json.Serialization.JsonConverter<FindDisputeResultChallengeFeeWaivedChoice>
+    {
+        public override FindDisputeResultChallengeFeeWaivedChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetBoolean();
+            return wire switch
+            {
+                true => FindDisputeResultChallengeFeeWaivedChoice.True,
+                false => FindDisputeResultChallengeFeeWaivedChoice.False,
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, FindDisputeResultChallengeFeeWaivedChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case FindDisputeResultChallengeFeeWaivedChoice.True: writer.WriteBooleanValue(true); break;
+                case FindDisputeResultChallengeFeeWaivedChoice.False: writer.WriteBooleanValue(false); break;
+                default: throw new System.Text.Json.JsonException($"unknown FindDisputeResultChallengeFeeWaivedChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
     /// DisputeEvidenceAttributesStageChoice is the closed set of legal values for "stage".
     /// </summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(DisputeEvidenceAttributesStageChoiceConverter))]
@@ -4265,9 +4309,17 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("conceded")] FindDisputeResultConcededChoice Conceded,
         /// <summary>
+        /// Whether the challenge fee is waived for this dispute.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("challenge_fee_waived")] FindDisputeResultChallengeFeeWaivedChoice ChallengeFeeWaived,
+        /// <summary>
         /// The evidence submitted for this dispute.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("evidences")] List<DisputeEvidenceAttributes> Evidences,
+        /// <summary>
+        /// The merchant ledger entries associated with this dispute.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("entries")] List<EntryAttributes> Entries,
         /// <summary>
         /// The ID of the contact who made the payment.
         /// </summary>
@@ -4982,27 +5034,27 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("external_id")] string? ExternalId = null,
         /// <summary>
-        /// The first 6 digits of the card number. Null for non-card payment methods or card payments without a token.
+        /// The first 6 digits of the card number. Includes EDC payments, using the card the partner app reports at capture. Null for non-card payment methods or card payments without card details, such as an EDC payment before capture.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_first_digits")] string? CardFirstDigits = null,
         /// <summary>
-        /// The last 2 digits of the card number. Null for non-card payment methods or card payments without a token.
+        /// The last 2 digits of the card number. Includes EDC payments, using the card the partner app reports at capture. Null for non-card payment methods or card payments without card details, such as an EDC payment before capture.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_last_digits")] string? CardLastDigits = null,
         /// <summary>
-        /// The card number with the first 6 and last 2 digits visible and the rest masked. Null for non-card payment methods or card payments without a token.
+        /// The card number with the first 6 and last 2 digits visible and the rest masked. Includes EDC payments, using the card the partner app reports at capture. Null for non-card payment methods or card payments without card details, such as an EDC payment before capture.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_masked_number")] string? CardMaskedNumber = null,
         /// <summary>
-        /// The card network, such as visa or mastercard. Null for non-card payment methods or card payments without a token.
+        /// The card network, such as visa or mastercard. Includes EDC payments, using the card the partner app reports at capture. Null for non-card payment methods or card payments without card details, such as an EDC payment before capture.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_network")] string? CardNetwork = null,
         /// <summary>
-        /// The cardholder's name as entered on the card. Null for non-card payment methods, card payments without a token, or when no name was entered.
+        /// The cardholder's name as entered on the card. Null for non-card payment methods, card payments without card details, or when no name was entered. Always null for EDC payments, as the partner app only reports the card number digits.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("cardholder_name")] string? CardholderName = null,
         /// <summary>
-        /// The card's expiration date as captured, usually in MM/YY format. Null for non-card payment methods, card payments without a token, or when no expiration date was captured.
+        /// The card's expiration date as captured, usually in MM/YY format. Null for non-card payment methods, card payments without card details, or when no expiration date was captured. Always null for EDC payments, as the partner app only reports the card number digits.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("card_expiration_date")] string? CardExpirationDate = null,
         /// <summary>
@@ -7183,7 +7235,7 @@ public sealed class Client
     /// </summary>
     public sealed record ListBatchesArgs(
         /// <summary>
-        /// Filter by batch type. When omitted, all batch types are returned.
+        /// Filter by batch type. When omitted, every batch type the caller can read is returned.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("type")] ListBatchesArgsTypeChoice? Type = null,
         /// <summary>
@@ -7245,6 +7297,7 @@ public sealed class Client
         Prepared,
         Processing,
         Completed,
+        Failed,
     }
 
     private sealed class BatchAttributesStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<BatchAttributesStatusChoice>
@@ -7259,6 +7312,7 @@ public sealed class Client
                 "PREPARED" => BatchAttributesStatusChoice.Prepared,
                 "PROCESSING" => BatchAttributesStatusChoice.Processing,
                 "COMPLETED" => BatchAttributesStatusChoice.Completed,
+                "FAILED" => BatchAttributesStatusChoice.Failed,
                 _ => throw new System.Text.Json.JsonException($"unknown value for BatchAttributesStatusChoice: {wire}"),
             };
         }
@@ -7272,6 +7326,7 @@ public sealed class Client
                 case BatchAttributesStatusChoice.Prepared: writer.WriteStringValue("PREPARED"); break;
                 case BatchAttributesStatusChoice.Processing: writer.WriteStringValue("PROCESSING"); break;
                 case BatchAttributesStatusChoice.Completed: writer.WriteStringValue("COMPLETED"); break;
+                case BatchAttributesStatusChoice.Failed: writer.WriteStringValue("FAILED"); break;
                 default: throw new System.Text.Json.JsonException($"unknown BatchAttributesStatusChoice member: {value}");
             }
         }
@@ -7297,6 +7352,10 @@ public sealed class Client
         /// The timestamp when the batch was created.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// True when any payout in this batch is still in the requested state.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("awaiting_authorization")] bool AwaitingAuthorization,
         /// <summary>
         /// The URL to download the result xlsx file. Present when the batch has completed.
         /// </summary>
@@ -7646,6 +7705,39 @@ public sealed class Client
     }
 
     /// <summary>
+    /// DisputeAttributesChallengeFeeWaivedChoice is the closed set of legal values for "challenge_fee_waived".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(DisputeAttributesChallengeFeeWaivedChoiceConverter))]
+    public enum DisputeAttributesChallengeFeeWaivedChoice
+    {
+        True,
+        False,
+    }
+
+    private sealed class DisputeAttributesChallengeFeeWaivedChoiceConverter : System.Text.Json.Serialization.JsonConverter<DisputeAttributesChallengeFeeWaivedChoice>
+    {
+        public override DisputeAttributesChallengeFeeWaivedChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetBoolean();
+            return wire switch
+            {
+                true => DisputeAttributesChallengeFeeWaivedChoice.True,
+                false => DisputeAttributesChallengeFeeWaivedChoice.False,
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, DisputeAttributesChallengeFeeWaivedChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case DisputeAttributesChallengeFeeWaivedChoice.True: writer.WriteBooleanValue(true); break;
+                case DisputeAttributesChallengeFeeWaivedChoice.False: writer.WriteBooleanValue(false); break;
+                default: throw new System.Text.Json.JsonException($"unknown DisputeAttributesChallengeFeeWaivedChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
     /// DisputeAttributes is the "dispute" object definition.
     /// </summary>
     public sealed record DisputeAttributes(
@@ -7690,9 +7782,17 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("conceded")] DisputeAttributesConcededChoice Conceded,
         /// <summary>
+        /// Whether the challenge fee is waived for this dispute.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("challenge_fee_waived")] DisputeAttributesChallengeFeeWaivedChoice ChallengeFeeWaived,
+        /// <summary>
         /// The evidence submitted for this dispute.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("evidences")] List<DisputeEvidenceAttributes> Evidences,
+        /// <summary>
+        /// The merchant ledger entries associated with this dispute.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("entries")] List<EntryAttributes> Entries,
         /// <summary>
         /// The ID of the contact who made the payment.
         /// </summary>
@@ -16507,11 +16607,13 @@ public sealed class Client
     ///
     /// Cancels a payment that should not go through. The customer is not charged for a cancelled payment.
     ///
-    /// Payments in a `PENDING` status, and payments in a `SUCCESSFUL` status that have not been
-    /// settled yet, can be cancelled. Once a payment is cancelled, its status changes to `CANCELLED`.
+    /// Payments in a `PENDING` status, payments in an `AUTHORIZED` status whose authorization has not
+    /// expired yet, and payments in a `SUCCESSFUL` status that have not been settled yet, can be
+    /// cancelled. Cancelling an `AUTHORIZED` payment releases the hold on the customer's funds. Once a
+    /// payment is cancelled, its status changes to `CANCELLED`.
     /// </summary>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - This error occurs when no payment with the provided ID exists in your merchant account. Double check that you're using the correct payment ID.</exception>
-    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_CANCELLABLE" - Payment is not eligible for cancellation. This can happen if the payment is not in a `PENDING` or `SUCCESSFUL` status, has already been settled, or its payment method does not support cancellations.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_CANCELLABLE" - Payment is not eligible for cancellation. This can happen if the payment is not in a `PENDING`, `AUTHORIZED` or `SUCCESSFUL` status, its authorization has expired, it has already been settled, or its payment method does not support cancellations.</exception>
     /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
     /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
     public async Task<bool> CancelPayment(CancelPaymentArgs args)
@@ -16895,14 +16997,14 @@ public sealed class Client
     ///
     /// This endpoint provides comprehensive search functionality using the SearchIndex infrastructure,
     /// allowing you to filter payouts by various criteria including status, payout method, currency,
-    /// amount ranges, and date ranges.
+    /// batch, amount ranges, and date ranges.
     ///
     /// The response includes pagination controls with `previous` and `next` cursors that can be used
     /// to navigate through the payout history efficiently.
     ///
     /// ### Features:
     /// - **Full-text search**: Search across payout content
-    /// - **Advanced filtering**: Filter by status, payout method, currency, amount, and dates
+    /// - **Advanced filtering**: Filter by status, payout method, currency, batch, amount, and dates
     /// - **Date range support**: Support for specific dates, datetimes, date ranges, datetime ranges, and keywords
     /// - **Pagination**: Efficient cursor-based pagination
     /// - **Merchant-scoped**: Only returns payouts for the authenticated merchant
@@ -16997,7 +17099,7 @@ public sealed class Client
     ///
     /// Retrieve a batch by ID, including its current status, any prepare or processing error,
     /// the preview download URL when prepare has completed, and the result download URL when
-    /// processing has completed.
+    /// processing has completed. `awaiting_authorization` is true when any payout in the batch is still requested.
     /// </summary>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The batch was not found.</exception>
     /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
@@ -17452,6 +17554,8 @@ public sealed class Client
     /// ## List batches
     ///
     /// Returns a paginated list of batches for the authenticated merchant, newest first.
+    /// A caller only receives batch types their permissions allow.
+    /// `awaiting_authorization` is true when any payout in the batch is still requested.
     ///
     /// Optionally filter by `type` to return only batches of that kind (for example `PAYMENT_LINK`).
     /// </summary>
