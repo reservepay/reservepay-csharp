@@ -3881,10 +3881,10 @@ public sealed class Client
             var wire = reader.GetString();
             return wire switch
             {
-                "queued" => FindCommunicationDeliveryResultStatusChoice.Queued,
-                "processing" => FindCommunicationDeliveryResultStatusChoice.Processing,
-                "accepted" => FindCommunicationDeliveryResultStatusChoice.Accepted,
-                "failed" => FindCommunicationDeliveryResultStatusChoice.Failed,
+                "QUEUED" => FindCommunicationDeliveryResultStatusChoice.Queued,
+                "PROCESSING" => FindCommunicationDeliveryResultStatusChoice.Processing,
+                "ACCEPTED" => FindCommunicationDeliveryResultStatusChoice.Accepted,
+                "FAILED" => FindCommunicationDeliveryResultStatusChoice.Failed,
                 _ => throw new System.Text.Json.JsonException($"unknown value for FindCommunicationDeliveryResultStatusChoice: {wire}"),
             };
         }
@@ -3893,10 +3893,10 @@ public sealed class Client
         {
             switch (value)
             {
-                case FindCommunicationDeliveryResultStatusChoice.Queued: writer.WriteStringValue("queued"); break;
-                case FindCommunicationDeliveryResultStatusChoice.Processing: writer.WriteStringValue("processing"); break;
-                case FindCommunicationDeliveryResultStatusChoice.Accepted: writer.WriteStringValue("accepted"); break;
-                case FindCommunicationDeliveryResultStatusChoice.Failed: writer.WriteStringValue("failed"); break;
+                case FindCommunicationDeliveryResultStatusChoice.Queued: writer.WriteStringValue("QUEUED"); break;
+                case FindCommunicationDeliveryResultStatusChoice.Processing: writer.WriteStringValue("PROCESSING"); break;
+                case FindCommunicationDeliveryResultStatusChoice.Accepted: writer.WriteStringValue("ACCEPTED"); break;
+                case FindCommunicationDeliveryResultStatusChoice.Failed: writer.WriteStringValue("FAILED"); break;
                 default: throw new System.Text.Json.JsonException($"unknown FindCommunicationDeliveryResultStatusChoice member: {value}");
             }
         }
@@ -3927,7 +3927,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("recipient")] string Recipient,
         /// <summary>
-        /// The current delivery status. Accepted means the provider accepted the message.
+        /// The current delivery status. `ACCEPTED` means the provider accepted the message.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("status")] FindCommunicationDeliveryResultStatusChoice Status,
         /// <summary>
@@ -8595,6 +8595,144 @@ public sealed class Client
         /// The status of the payment at the time of the activity.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("payment_status")] string? PaymentStatus = null
+    );
+
+    /// <summary>
+    /// ListPaymentLinkCommunicationDeliveriesArgs holds the arguments for the list-payment-link-communication-deliveries endpoint.
+    /// </summary>
+    public sealed record ListPaymentLinkCommunicationDeliveriesArgs(
+        /// <summary>
+        /// The unique identifier of the payment link.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("payment_link_id")] string PaymentLinkId,
+        /// <summary>
+        /// Number of deliveries to return per page (default: 25)
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("per_page")] double? PerPage = null,
+        /// <summary>
+        /// Cursor for pagination - return deliveries created before this communication delivery ID
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("after")] string? After = null,
+        /// <summary>
+        /// Cursor for pagination - return deliveries created after this communication delivery ID
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("before")] string? Before = null
+    );
+
+    /// <summary>
+    /// CommunicationDeliveryAttributesDeliveryChoice is the closed set of legal values for "delivery".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(CommunicationDeliveryAttributesDeliveryChoiceConverter))]
+    public enum CommunicationDeliveryAttributesDeliveryChoice
+    {
+        Email,
+        Sms,
+    }
+
+    private sealed class CommunicationDeliveryAttributesDeliveryChoiceConverter : System.Text.Json.Serialization.JsonConverter<CommunicationDeliveryAttributesDeliveryChoice>
+    {
+        public override CommunicationDeliveryAttributesDeliveryChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "email" => CommunicationDeliveryAttributesDeliveryChoice.Email,
+                "sms" => CommunicationDeliveryAttributesDeliveryChoice.Sms,
+                _ => throw new System.Text.Json.JsonException($"unknown value for CommunicationDeliveryAttributesDeliveryChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, CommunicationDeliveryAttributesDeliveryChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case CommunicationDeliveryAttributesDeliveryChoice.Email: writer.WriteStringValue("email"); break;
+                case CommunicationDeliveryAttributesDeliveryChoice.Sms: writer.WriteStringValue("sms"); break;
+                default: throw new System.Text.Json.JsonException($"unknown CommunicationDeliveryAttributesDeliveryChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// CommunicationDeliveryAttributesStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(CommunicationDeliveryAttributesStatusChoiceConverter))]
+    public enum CommunicationDeliveryAttributesStatusChoice
+    {
+        Queued,
+        Processing,
+        Accepted,
+        Failed,
+    }
+
+    private sealed class CommunicationDeliveryAttributesStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<CommunicationDeliveryAttributesStatusChoice>
+    {
+        public override CommunicationDeliveryAttributesStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "QUEUED" => CommunicationDeliveryAttributesStatusChoice.Queued,
+                "PROCESSING" => CommunicationDeliveryAttributesStatusChoice.Processing,
+                "ACCEPTED" => CommunicationDeliveryAttributesStatusChoice.Accepted,
+                "FAILED" => CommunicationDeliveryAttributesStatusChoice.Failed,
+                _ => throw new System.Text.Json.JsonException($"unknown value for CommunicationDeliveryAttributesStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, CommunicationDeliveryAttributesStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case CommunicationDeliveryAttributesStatusChoice.Queued: writer.WriteStringValue("QUEUED"); break;
+                case CommunicationDeliveryAttributesStatusChoice.Processing: writer.WriteStringValue("PROCESSING"); break;
+                case CommunicationDeliveryAttributesStatusChoice.Accepted: writer.WriteStringValue("ACCEPTED"); break;
+                case CommunicationDeliveryAttributesStatusChoice.Failed: writer.WriteStringValue("FAILED"); break;
+                default: throw new System.Text.Json.JsonException($"unknown CommunicationDeliveryAttributesStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// CommunicationDeliveryAttributes is the "communication_delivery" object definition.
+    /// </summary>
+    public sealed record CommunicationDeliveryAttributes(
+        /// <summary>
+        /// The ID of the queued communication delivery.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("communication_delivery_id")] string CommunicationDeliveryId,
+        /// <summary>
+        /// The communication channel used for this delivery.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("communication_channel_id")] string CommunicationChannelId,
+        /// <summary>
+        /// The payment link sent to the recipient.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("payment_link_id")] string PaymentLinkId,
+        /// <summary>
+        /// How the message is delivered.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("delivery")] CommunicationDeliveryAttributesDeliveryChoice Delivery,
+        /// <summary>
+        /// The email address or mobile number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("recipient")] string Recipient,
+        /// <summary>
+        /// The current delivery status. `ACCEPTED` means the provider accepted the message.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] CommunicationDeliveryAttributesStatusChoice Status,
+        /// <summary>
+        /// When the delivery was queued.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The contact matched by the recipient. Null when no contact matches.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string? ContactId = null,
+        /// <summary>
+        /// When the provider accepted the message.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("accepted_at")] double? AcceptedAt = null
     );
 
     /// <summary>
@@ -13281,10 +13419,10 @@ public sealed class Client
             var wire = reader.GetString();
             return wire switch
             {
-                "queued" => SendPaymentLinkResultStatusChoice.Queued,
-                "processing" => SendPaymentLinkResultStatusChoice.Processing,
-                "accepted" => SendPaymentLinkResultStatusChoice.Accepted,
-                "failed" => SendPaymentLinkResultStatusChoice.Failed,
+                "QUEUED" => SendPaymentLinkResultStatusChoice.Queued,
+                "PROCESSING" => SendPaymentLinkResultStatusChoice.Processing,
+                "ACCEPTED" => SendPaymentLinkResultStatusChoice.Accepted,
+                "FAILED" => SendPaymentLinkResultStatusChoice.Failed,
                 _ => throw new System.Text.Json.JsonException($"unknown value for SendPaymentLinkResultStatusChoice: {wire}"),
             };
         }
@@ -13293,10 +13431,10 @@ public sealed class Client
         {
             switch (value)
             {
-                case SendPaymentLinkResultStatusChoice.Queued: writer.WriteStringValue("queued"); break;
-                case SendPaymentLinkResultStatusChoice.Processing: writer.WriteStringValue("processing"); break;
-                case SendPaymentLinkResultStatusChoice.Accepted: writer.WriteStringValue("accepted"); break;
-                case SendPaymentLinkResultStatusChoice.Failed: writer.WriteStringValue("failed"); break;
+                case SendPaymentLinkResultStatusChoice.Queued: writer.WriteStringValue("QUEUED"); break;
+                case SendPaymentLinkResultStatusChoice.Processing: writer.WriteStringValue("PROCESSING"); break;
+                case SendPaymentLinkResultStatusChoice.Accepted: writer.WriteStringValue("ACCEPTED"); break;
+                case SendPaymentLinkResultStatusChoice.Failed: writer.WriteStringValue("FAILED"); break;
                 default: throw new System.Text.Json.JsonException($"unknown SendPaymentLinkResultStatusChoice member: {value}");
             }
         }
@@ -13327,7 +13465,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("recipient")] string Recipient,
         /// <summary>
-        /// The current delivery status. Accepted means the provider accepted the message.
+        /// The current delivery status. `ACCEPTED` means the provider accepted the message.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("status")] SendPaymentLinkResultStatusChoice Status,
         /// <summary>
@@ -15878,6 +16016,41 @@ public sealed class Client
     }
 
     /// <summary>
+    /// ListPaymentLinkCommunicationDeliveriesPage is a page of results, wrapping the real global::WebFunction.Page
+    /// with item-level typing on Items that the real type can't provide by itself
+    /// (its own Items returns IReadOnlyList<object?>).
+    /// </summary>
+    public sealed class ListPaymentLinkCommunicationDeliveriesPage
+    {
+        private readonly global::WebFunction.Page raw;
+
+        internal ListPaymentLinkCommunicationDeliveriesPage(global::WebFunction.Page raw)
+        {
+            this.raw = raw;
+        }
+
+        /// <summary>
+        /// This page's items, decoded into their typed shape.
+        /// </summary>
+        public List<CommunicationDeliveryAttributes> Items => DecodeResult<List<CommunicationDeliveryAttributes>>(raw.Items);
+
+        public bool HasNext => raw.HasNext;
+        public bool HasPrevious => raw.HasPrevious;
+
+        public async Task<ListPaymentLinkCommunicationDeliveriesPage?> NextPageAsync()
+        {
+            var next = await raw.NextPageAsync().ConfigureAwait(false);
+            return next is null ? null : new ListPaymentLinkCommunicationDeliveriesPage(next);
+        }
+
+        public async Task<ListPaymentLinkCommunicationDeliveriesPage?> PreviousPageAsync()
+        {
+            var previous = await raw.PreviousPageAsync().ConfigureAwait(false);
+            return previous is null ? null : new ListPaymentLinkCommunicationDeliveriesPage(previous);
+        }
+    }
+
+    /// <summary>
     /// ListPaymentLinkPaymentsPage is a page of results, wrapping the real global::WebFunction.Page
     /// with item-level typing on Items that the real type can't provide by itself
     /// (its own Items returns IReadOnlyList<object?>).
@@ -17816,6 +17989,26 @@ public sealed class Client
         var argsMap = ToArgsMap(args);
         var result = await CallAsync("list-payment-activities", argsMap).ConfigureAwait(false);
         return DecodeResult<List<PaymentActivityAttributes>>(result);
+    }
+
+    /// <summary>
+    /// ## List communication deliveries for a payment link
+    ///
+    /// Returns a paginated list of the email and SMS deliveries queued by send-payment-link
+    /// for a specific payment link, newest first.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - This error occurs when no payment link with the provided ID exists in your merchant account.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<ListPaymentLinkCommunicationDeliveriesPage> ListPaymentLinkCommunicationDeliveries(ListPaymentLinkCommunicationDeliveriesArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("list-payment-link-communication-deliveries", argsMap).ConfigureAwait(false);
+        if (result is not global::WebFunction.Page page)
+        {
+            throw new InvalidOperationException($"unexpected result type {result?.GetType()} for paginated endpoint");
+        }
+        return new ListPaymentLinkCommunicationDeliveriesPage(page);
     }
 
     /// <summary>
