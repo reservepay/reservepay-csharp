@@ -119,12 +119,13 @@ jobs:
 
           # Release notes: the wfn version used, and the package hashes, flagging the ones that changed
           notes="$(jq -r --argjson prev "$prev" '
-            "Generated with wfn \(.wfnVersion)" + (if (($prev.wfnVersion // .wfnVersion) != .wfnVersion) then " (previously \($prev.wfnVersion))" else "" end),
+            "Generated with [wfn](https://github.com/webfunction-protocol/webfunction-cli) `\(.wfnVersion)`" + (if (($prev.wfnVersion // .wfnVersion) != .wfnVersion) then " (**previously** `\($prev.wfnVersion)`)" else "" end),
             "",
             "Package hashes:",
-            (.packageHashes | to_entries[] | "- \(.key): \(.value)" + (if (($prev.packageHashes[.key] // "") != .value) then " (changed)" else "" end))
+            (.packageHashes | to_entries[] | "- **\(.key)**: `\(.value)`" + (if (($prev.packageHashes[.key] // "") != .value) then " (**changed**)" else "" end))
           ' buildinfo.json)"
 
           # The tag already exists on the remote, so attach the release to it rather than letting GitHub create one
           gh release create "$tag" --verify-tag --latest --title "$tag" --notes "$notes"
           echo "Released $tag" | tee -a "$GITHUB_STEP_SUMMARY"
+          
