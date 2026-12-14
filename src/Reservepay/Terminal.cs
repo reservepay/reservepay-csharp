@@ -143,7 +143,15 @@ public sealed class Client
         /// <summary>
         /// The display name of the bank
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("display_name")] string DisplayName
+        [property: System.Text.Json.Serialization.JsonPropertyName("display_name")] string DisplayName,
+        /// <summary>
+        /// The lowest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no minimum. Hide the bank when the payment amount is below it. An amount within the range may still have no plan; `list-installment-plans` returns the exact plans.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("min_amount")] double? MinAmount = null,
+        /// <summary>
+        /// The highest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no maximum. Hide the bank when the payment amount is above it.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("max_amount")] double? MaxAmount = null
     );
 
     /// <summary>
@@ -175,7 +183,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("required_fields")] List<string> RequiredFields,
         /// <summary>
-        /// The banks offering installment plans for this payment method and interest bearer. Always empty for payment methods that are not installments.
+        /// The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("banks")] List<BankAttributes> Banks
     );

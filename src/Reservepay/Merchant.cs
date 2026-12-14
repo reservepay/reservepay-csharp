@@ -46,7 +46,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("contact_email")] string? ContactEmail = null,
         /// <summary>
-        /// The mobile number for the contact. Either `contact_email` or `contact_mobile` must be provided. Dashes and spaces are accepted and will be stripped automatically.
+        /// The mobile number for the contact. Either `contact_email` or `contact_mobile` must be provided. Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("contact_mobile")] string? ContactMobile = null,
         /// <summary>
@@ -57,6 +57,432 @@ public sealed class Client
         /// Whether the contact is a favorite. Optional, defaults to false.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("favorite")] bool? Favorite = null
+    );
+
+    /// <summary>
+    /// AddContactInvoiceArgs holds the arguments for the add-contact-invoice endpoint.
+    /// </summary>
+    public sealed record AddContactInvoiceArgs(
+        /// <summary>
+        /// The ID of the contact to invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The currency for the invoice. Supported currencies: THB, USD.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The manual invoice number. Must be unique. Optional at this stage, but required for invoice finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The due date in YYYY-MM-DD format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// Array of adjustments: { label: string, percentage: float, behavior: 'add'|'deduct' }
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<object>? Adjustments = null,
+        /// <summary>
+        /// Complete tax configuration: { type: 'VAT'|'WHT', rate: number }. VAT is added and WHT is deducted; both are non-inclusive.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<object>? Taxes = null,
+        /// <summary>
+        /// Whether to send the invoice to the contact automatically upon finalization. Defaults to true.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool? AutoSend = null
+    );
+
+    /// <summary>
+    /// AddContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(AddContactInvoiceResultStatusChoiceConverter))]
+    public enum AddContactInvoiceResultStatusChoice
+    {
+        Pending,
+        Due,
+        Paid,
+        Cancelled,
+    }
+
+    private sealed class AddContactInvoiceResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<AddContactInvoiceResultStatusChoice>
+    {
+        public override AddContactInvoiceResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "pending" => AddContactInvoiceResultStatusChoice.Pending,
+                "due" => AddContactInvoiceResultStatusChoice.Due,
+                "paid" => AddContactInvoiceResultStatusChoice.Paid,
+                "cancelled" => AddContactInvoiceResultStatusChoice.Cancelled,
+                _ => throw new System.Text.Json.JsonException($"unknown value for AddContactInvoiceResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, AddContactInvoiceResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case AddContactInvoiceResultStatusChoice.Pending: writer.WriteStringValue("pending"); break;
+                case AddContactInvoiceResultStatusChoice.Due: writer.WriteStringValue("due"); break;
+                case AddContactInvoiceResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
+                case AddContactInvoiceResultStatusChoice.Cancelled: writer.WriteStringValue("cancelled"); break;
+                default: throw new System.Text.Json.JsonException($"unknown AddContactInvoiceResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// AdjustmentAttributesBehaviorChoice is the closed set of legal values for "behavior".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(AdjustmentAttributesBehaviorChoiceConverter))]
+    public enum AdjustmentAttributesBehaviorChoice
+    {
+        Add,
+        Deduct,
+    }
+
+    private sealed class AdjustmentAttributesBehaviorChoiceConverter : System.Text.Json.Serialization.JsonConverter<AdjustmentAttributesBehaviorChoice>
+    {
+        public override AdjustmentAttributesBehaviorChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "add" => AdjustmentAttributesBehaviorChoice.Add,
+                "deduct" => AdjustmentAttributesBehaviorChoice.Deduct,
+                _ => throw new System.Text.Json.JsonException($"unknown value for AdjustmentAttributesBehaviorChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, AdjustmentAttributesBehaviorChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case AdjustmentAttributesBehaviorChoice.Add: writer.WriteStringValue("add"); break;
+                case AdjustmentAttributesBehaviorChoice.Deduct: writer.WriteStringValue("deduct"); break;
+                default: throw new System.Text.Json.JsonException($"unknown AdjustmentAttributesBehaviorChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// AdjustmentAttributes is the "adjustment" object definition.
+    /// </summary>
+    public sealed record AdjustmentAttributes(
+        /// <summary>
+        /// The label or description of the adjustment.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("label")] string Label,
+        /// <summary>
+        /// The percentage value of the adjustment.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("percentage")] double Percentage,
+        /// <summary>
+        /// Whether the adjustment is added to or deducted from the amount.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("behavior")] AdjustmentAttributesBehaviorChoice Behavior,
+        /// <summary>
+        /// The calculated amount of the adjustment in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double? Amount = null
+    );
+
+    /// <summary>
+    /// ContactInvoiceLineAttributes is the "contact_invoice_line" object definition.
+    /// </summary>
+    public sealed record ContactInvoiceLineAttributes(
+        /// <summary>
+        /// The unique identifier for the line item.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_line_id")] string InvoiceLineId,
+        /// <summary>
+        /// The description of the line item.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("description")] string Description,
+        /// <summary>
+        /// The quantity of the line item.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("quantity")] double Quantity,
+        /// <summary>
+        /// The unit price of the line item in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("unit_price")] double UnitPrice,
+        /// <summary>
+        /// The total amount for this line item in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount
+    );
+
+    /// <summary>
+    /// ContactInvoiceTaxAttributesTypeChoice is the closed set of legal values for "type".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(ContactInvoiceTaxAttributesTypeChoiceConverter))]
+    public enum ContactInvoiceTaxAttributesTypeChoice
+    {
+        Vat,
+        Wht,
+    }
+
+    private sealed class ContactInvoiceTaxAttributesTypeChoiceConverter : System.Text.Json.Serialization.JsonConverter<ContactInvoiceTaxAttributesTypeChoice>
+    {
+        public override ContactInvoiceTaxAttributesTypeChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "VAT" => ContactInvoiceTaxAttributesTypeChoice.Vat,
+                "WHT" => ContactInvoiceTaxAttributesTypeChoice.Wht,
+                _ => throw new System.Text.Json.JsonException($"unknown value for ContactInvoiceTaxAttributesTypeChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, ContactInvoiceTaxAttributesTypeChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case ContactInvoiceTaxAttributesTypeChoice.Vat: writer.WriteStringValue("VAT"); break;
+                case ContactInvoiceTaxAttributesTypeChoice.Wht: writer.WriteStringValue("WHT"); break;
+                default: throw new System.Text.Json.JsonException($"unknown ContactInvoiceTaxAttributesTypeChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// ContactInvoiceTaxAttributes is the "contact_invoice_tax" object definition.
+    /// </summary>
+    public sealed record ContactInvoiceTaxAttributes(
+        /// <summary>
+        /// The supported tax type.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("type")] ContactInvoiceTaxAttributesTypeChoice Type,
+        /// <summary>
+        /// The tax rate in percentage.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("rate")] double Rate,
+        /// <summary>
+        /// The calculated tax amount in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount
+    );
+
+    /// <summary>
+    /// AddContactInvoiceResult is the result of the add-contact-invoice endpoint.
+    /// </summary>
+    public sealed record AddContactInvoiceResult(
+        /// <summary>
+        /// The unique identifier for the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the contact associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The current status of the invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] AddContactInvoiceResultStatusChoice Status,
+        /// <summary>
+        /// The 3-letter ISO currency code (e.g., 'THB').
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The sum of all line items before adjustments and taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("subtotal")] double Subtotal,
+        /// <summary>
+        /// The amount after sequential adjustments but before parallel taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_before_vat")] double AmountBeforeVat,
+        /// <summary>
+        /// The total amount to be paid, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        /// <summary>
+        /// The sequential adjustments applied to the subtotal.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<AdjustmentAttributes> Adjustments,
+        /// <summary>
+        /// Whether to automatically send the invoice upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool AutoSend,
+        /// <summary>
+        /// How many times the invoice has been sent.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sent_count")] double SentCount,
+        /// <summary>
+        /// The creation timestamp (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The line items associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("lines")] List<ContactInvoiceLineAttributes> Lines,
+        /// <summary>
+        /// The parallel taxes applied to this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<ContactInvoiceTaxAttributes> Taxes,
+        /// <summary>
+        /// The manual invoice number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The date when the invoice is due in ISO 8601 format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// The snapshotted billing address (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("billing_address")] Dictionary<string, object?>? BillingAddress = null,
+        /// <summary>
+        /// The token for the hosted invoice page (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_link_token")] string? InvoiceLinkToken = null,
+        /// <summary>
+        /// When the invoice was last sent (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("last_sent_at")] double? LastSentAt = null
+    );
+
+    /// <summary>
+    /// AddContactInvoiceLineArgs holds the arguments for the add-contact-invoice-line endpoint.
+    /// </summary>
+    public sealed record AddContactInvoiceLineArgs(
+        /// <summary>
+        /// The ID of the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// Description of the item or service.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("description")] string Description,
+        /// <summary>
+        /// Quantity of the item.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("quantity")] double Quantity,
+        /// <summary>
+        /// Unit price in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("unit_price")] double UnitPrice
+    );
+
+    /// <summary>
+    /// AddContactInvoiceLineResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(AddContactInvoiceLineResultStatusChoiceConverter))]
+    public enum AddContactInvoiceLineResultStatusChoice
+    {
+        Pending,
+        Due,
+        Paid,
+        Cancelled,
+    }
+
+    private sealed class AddContactInvoiceLineResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<AddContactInvoiceLineResultStatusChoice>
+    {
+        public override AddContactInvoiceLineResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "pending" => AddContactInvoiceLineResultStatusChoice.Pending,
+                "due" => AddContactInvoiceLineResultStatusChoice.Due,
+                "paid" => AddContactInvoiceLineResultStatusChoice.Paid,
+                "cancelled" => AddContactInvoiceLineResultStatusChoice.Cancelled,
+                _ => throw new System.Text.Json.JsonException($"unknown value for AddContactInvoiceLineResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, AddContactInvoiceLineResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case AddContactInvoiceLineResultStatusChoice.Pending: writer.WriteStringValue("pending"); break;
+                case AddContactInvoiceLineResultStatusChoice.Due: writer.WriteStringValue("due"); break;
+                case AddContactInvoiceLineResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
+                case AddContactInvoiceLineResultStatusChoice.Cancelled: writer.WriteStringValue("cancelled"); break;
+                default: throw new System.Text.Json.JsonException($"unknown AddContactInvoiceLineResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// AddContactInvoiceLineResult is the result of the add-contact-invoice-line endpoint.
+    /// </summary>
+    public sealed record AddContactInvoiceLineResult(
+        /// <summary>
+        /// The unique identifier for the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the contact associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The current status of the invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] AddContactInvoiceLineResultStatusChoice Status,
+        /// <summary>
+        /// The 3-letter ISO currency code (e.g., 'THB').
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The sum of all line items before adjustments and taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("subtotal")] double Subtotal,
+        /// <summary>
+        /// The amount after sequential adjustments but before parallel taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_before_vat")] double AmountBeforeVat,
+        /// <summary>
+        /// The total amount to be paid, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        /// <summary>
+        /// The sequential adjustments applied to the subtotal.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<AdjustmentAttributes> Adjustments,
+        /// <summary>
+        /// Whether to automatically send the invoice upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool AutoSend,
+        /// <summary>
+        /// How many times the invoice has been sent.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sent_count")] double SentCount,
+        /// <summary>
+        /// The creation timestamp (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The line items associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("lines")] List<ContactInvoiceLineAttributes> Lines,
+        /// <summary>
+        /// The parallel taxes applied to this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<ContactInvoiceTaxAttributes> Taxes,
+        /// <summary>
+        /// The manual invoice number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The date when the invoice is due in ISO 8601 format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// The snapshotted billing address (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("billing_address")] Dictionary<string, object?>? BillingAddress = null,
+        /// <summary>
+        /// The token for the hosted invoice page (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_link_token")] string? InvoiceLinkToken = null,
+        /// <summary>
+        /// When the invoice was last sent (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("last_sent_at")] double? LastSentAt = null
     );
 
     /// <summary>
@@ -244,6 +670,40 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("use_residence_registration_as_current_address")] bool? UseResidenceRegistrationAsCurrentAddress = null
     );
+
+    /// <summary>
+    /// AddPaymentLinkArgsAmountTypeChoice is the closed set of legal values for "amount_type".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(AddPaymentLinkArgsAmountTypeChoiceConverter))]
+    public enum AddPaymentLinkArgsAmountTypeChoice
+    {
+        MerchantEntered,
+        CustomerEntered,
+    }
+
+    private sealed class AddPaymentLinkArgsAmountTypeChoiceConverter : System.Text.Json.Serialization.JsonConverter<AddPaymentLinkArgsAmountTypeChoice>
+    {
+        public override AddPaymentLinkArgsAmountTypeChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "merchant_entered" => AddPaymentLinkArgsAmountTypeChoice.MerchantEntered,
+                "customer_entered" => AddPaymentLinkArgsAmountTypeChoice.CustomerEntered,
+                _ => throw new System.Text.Json.JsonException($"unknown value for AddPaymentLinkArgsAmountTypeChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, AddPaymentLinkArgsAmountTypeChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case AddPaymentLinkArgsAmountTypeChoice.MerchantEntered: writer.WriteStringValue("merchant_entered"); break;
+                case AddPaymentLinkArgsAmountTypeChoice.CustomerEntered: writer.WriteStringValue("customer_entered"); break;
+                default: throw new System.Text.Json.JsonException($"unknown AddPaymentLinkArgsAmountTypeChoice member: {value}");
+            }
+        }
+    }
 
     /// <summary>
     /// AddPaymentLinkArgsInterestBearerChoice is the closed set of legal values for "interest_bearer".
@@ -494,10 +954,6 @@ public sealed class Client
     /// </summary>
     public sealed record AddPaymentLinkArgs(
         /// <summary>
-        /// The amount to collect in subunits according to ISO 4217. E.g., 1000 for 10.00 THB. Or 500 for 500 JPY.
-        /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
-        /// <summary>
         /// The 3-letter ISO 4217 currency code (e.g., 'USD'). Must be a supported currency.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
@@ -505,6 +961,14 @@ public sealed class Client
         /// A description of the product or service being paid for.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("description")] string Description,
+        /// <summary>
+        /// The amount to collect in subunits according to ISO 4217. E.g., 1000 for 10.00 THB. Or 500 for 500 JPY. Required when `amount_type` is `merchant_entered`; must be omitted when it is `customer_entered`.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double? Amount = null,
+        /// <summary>
+        /// Who enters the amount. `merchant_entered` uses `amount`; `customer_entered` lets the customer enter the amount on the checkout page. Defaults to `merchant_entered`.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_type")] AddPaymentLinkArgsAmountTypeChoice? AmountType = null,
         /// <summary>
         /// Overrides who bears installment interest for this payment link. When omitted, the merchant's configured default is used.
         /// </summary>
@@ -590,6 +1054,40 @@ public sealed class Client
                 case AddPaymentLinkResultStatusChoice.Expired: writer.WriteStringValue("expired"); break;
                 case AddPaymentLinkResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
                 default: throw new System.Text.Json.JsonException($"unknown AddPaymentLinkResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// AddPaymentLinkResultAmountTypeChoice is the closed set of legal values for "amount_type".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(AddPaymentLinkResultAmountTypeChoiceConverter))]
+    public enum AddPaymentLinkResultAmountTypeChoice
+    {
+        MerchantEntered,
+        CustomerEntered,
+    }
+
+    private sealed class AddPaymentLinkResultAmountTypeChoiceConverter : System.Text.Json.Serialization.JsonConverter<AddPaymentLinkResultAmountTypeChoice>
+    {
+        public override AddPaymentLinkResultAmountTypeChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "merchant_entered" => AddPaymentLinkResultAmountTypeChoice.MerchantEntered,
+                "customer_entered" => AddPaymentLinkResultAmountTypeChoice.CustomerEntered,
+                _ => throw new System.Text.Json.JsonException($"unknown value for AddPaymentLinkResultAmountTypeChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, AddPaymentLinkResultAmountTypeChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case AddPaymentLinkResultAmountTypeChoice.MerchantEntered: writer.WriteStringValue("merchant_entered"); break;
+                case AddPaymentLinkResultAmountTypeChoice.CustomerEntered: writer.WriteStringValue("customer_entered"); break;
+                default: throw new System.Text.Json.JsonException($"unknown AddPaymentLinkResultAmountTypeChoice member: {value}");
             }
         }
     }
@@ -908,9 +1406,9 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("status")] AddPaymentLinkResultStatusChoice Status,
         /// <summary>
-        /// The amount of the payment link in subunits.
+        /// Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page).
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_type")] AddPaymentLinkResultAmountTypeChoice AmountType,
         /// <summary>
         /// The 3-letter ISO currency code.
         /// </summary>
@@ -947,6 +1445,10 @@ public sealed class Client
         /// The ID of the batch that created this payment link, if any.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("batch_id")] string? BatchId = null,
+        /// <summary>
+        /// The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double? Amount = null,
         /// <summary>
         /// The payment-link-specific installment interest bearer override. Null means the merchant's configured default is used.
         /// </summary>
@@ -1428,6 +1930,40 @@ public sealed class Client
     }
 
     /// <summary>
+    /// ClonePaymentLinkResultAmountTypeChoice is the closed set of legal values for "amount_type".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(ClonePaymentLinkResultAmountTypeChoiceConverter))]
+    public enum ClonePaymentLinkResultAmountTypeChoice
+    {
+        MerchantEntered,
+        CustomerEntered,
+    }
+
+    private sealed class ClonePaymentLinkResultAmountTypeChoiceConverter : System.Text.Json.Serialization.JsonConverter<ClonePaymentLinkResultAmountTypeChoice>
+    {
+        public override ClonePaymentLinkResultAmountTypeChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "merchant_entered" => ClonePaymentLinkResultAmountTypeChoice.MerchantEntered,
+                "customer_entered" => ClonePaymentLinkResultAmountTypeChoice.CustomerEntered,
+                _ => throw new System.Text.Json.JsonException($"unknown value for ClonePaymentLinkResultAmountTypeChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, ClonePaymentLinkResultAmountTypeChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case ClonePaymentLinkResultAmountTypeChoice.MerchantEntered: writer.WriteStringValue("merchant_entered"); break;
+                case ClonePaymentLinkResultAmountTypeChoice.CustomerEntered: writer.WriteStringValue("customer_entered"); break;
+                default: throw new System.Text.Json.JsonException($"unknown ClonePaymentLinkResultAmountTypeChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
     /// ClonePaymentLinkResultInterestBearerChoice is the closed set of legal values for "interest_bearer".
     /// </summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(ClonePaymentLinkResultInterestBearerChoiceConverter))]
@@ -1478,9 +2014,9 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("status")] ClonePaymentLinkResultStatusChoice Status,
         /// <summary>
-        /// The amount of the payment link in subunits.
+        /// Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page).
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_type")] ClonePaymentLinkResultAmountTypeChoice AmountType,
         /// <summary>
         /// The 3-letter ISO currency code.
         /// </summary>
@@ -1517,6 +2053,10 @@ public sealed class Client
         /// The ID of the batch that created this payment link, if any.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("batch_id")] string? BatchId = null,
+        /// <summary>
+        /// The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double? Amount = null,
         /// <summary>
         /// The payment-link-specific installment interest bearer override. Null means the merchant's configured default is used.
         /// </summary>
@@ -1614,6 +2154,134 @@ public sealed class Client
         /// The ID of the webhook to disconnect
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("webhook_id")] string WebhookId
+    );
+
+    /// <summary>
+    /// DuplicateContactInvoiceArgs holds the arguments for the duplicate-contact-invoice endpoint.
+    /// </summary>
+    public sealed record DuplicateContactInvoiceArgs(
+        /// <summary>
+        /// The ID of the contact invoice to duplicate.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId
+    );
+
+    /// <summary>
+    /// DuplicateContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(DuplicateContactInvoiceResultStatusChoiceConverter))]
+    public enum DuplicateContactInvoiceResultStatusChoice
+    {
+        Pending,
+        Due,
+        Paid,
+        Cancelled,
+    }
+
+    private sealed class DuplicateContactInvoiceResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<DuplicateContactInvoiceResultStatusChoice>
+    {
+        public override DuplicateContactInvoiceResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "pending" => DuplicateContactInvoiceResultStatusChoice.Pending,
+                "due" => DuplicateContactInvoiceResultStatusChoice.Due,
+                "paid" => DuplicateContactInvoiceResultStatusChoice.Paid,
+                "cancelled" => DuplicateContactInvoiceResultStatusChoice.Cancelled,
+                _ => throw new System.Text.Json.JsonException($"unknown value for DuplicateContactInvoiceResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, DuplicateContactInvoiceResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case DuplicateContactInvoiceResultStatusChoice.Pending: writer.WriteStringValue("pending"); break;
+                case DuplicateContactInvoiceResultStatusChoice.Due: writer.WriteStringValue("due"); break;
+                case DuplicateContactInvoiceResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
+                case DuplicateContactInvoiceResultStatusChoice.Cancelled: writer.WriteStringValue("cancelled"); break;
+                default: throw new System.Text.Json.JsonException($"unknown DuplicateContactInvoiceResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// DuplicateContactInvoiceResult is the result of the duplicate-contact-invoice endpoint.
+    /// </summary>
+    public sealed record DuplicateContactInvoiceResult(
+        /// <summary>
+        /// The unique identifier for the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the contact associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The current status of the invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] DuplicateContactInvoiceResultStatusChoice Status,
+        /// <summary>
+        /// The 3-letter ISO currency code (e.g., 'THB').
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The sum of all line items before adjustments and taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("subtotal")] double Subtotal,
+        /// <summary>
+        /// The amount after sequential adjustments but before parallel taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_before_vat")] double AmountBeforeVat,
+        /// <summary>
+        /// The total amount to be paid, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        /// <summary>
+        /// The sequential adjustments applied to the subtotal.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<AdjustmentAttributes> Adjustments,
+        /// <summary>
+        /// Whether to automatically send the invoice upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool AutoSend,
+        /// <summary>
+        /// How many times the invoice has been sent.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sent_count")] double SentCount,
+        /// <summary>
+        /// The creation timestamp (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The line items associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("lines")] List<ContactInvoiceLineAttributes> Lines,
+        /// <summary>
+        /// The parallel taxes applied to this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<ContactInvoiceTaxAttributes> Taxes,
+        /// <summary>
+        /// The manual invoice number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The date when the invoice is due in ISO 8601 format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// The snapshotted billing address (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("billing_address")] Dictionary<string, object?>? BillingAddress = null,
+        /// <summary>
+        /// The token for the hosted invoice page (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_link_token")] string? InvoiceLinkToken = null,
+        /// <summary>
+        /// When the invoice was last sent (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("last_sent_at")] double? LastSentAt = null
     );
 
     /// <summary>
@@ -2070,6 +2738,40 @@ public sealed class Client
     }
 
     /// <summary>
+    /// PaymentLinkAttributesAmountTypeChoice is the closed set of legal values for "amount_type".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(PaymentLinkAttributesAmountTypeChoiceConverter))]
+    public enum PaymentLinkAttributesAmountTypeChoice
+    {
+        MerchantEntered,
+        CustomerEntered,
+    }
+
+    private sealed class PaymentLinkAttributesAmountTypeChoiceConverter : System.Text.Json.Serialization.JsonConverter<PaymentLinkAttributesAmountTypeChoice>
+    {
+        public override PaymentLinkAttributesAmountTypeChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "merchant_entered" => PaymentLinkAttributesAmountTypeChoice.MerchantEntered,
+                "customer_entered" => PaymentLinkAttributesAmountTypeChoice.CustomerEntered,
+                _ => throw new System.Text.Json.JsonException($"unknown value for PaymentLinkAttributesAmountTypeChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, PaymentLinkAttributesAmountTypeChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case PaymentLinkAttributesAmountTypeChoice.MerchantEntered: writer.WriteStringValue("merchant_entered"); break;
+                case PaymentLinkAttributesAmountTypeChoice.CustomerEntered: writer.WriteStringValue("customer_entered"); break;
+                default: throw new System.Text.Json.JsonException($"unknown PaymentLinkAttributesAmountTypeChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
     /// PaymentLinkAttributesInterestBearerChoice is the closed set of legal values for "interest_bearer".
     /// </summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(PaymentLinkAttributesInterestBearerChoiceConverter))]
@@ -2120,9 +2822,9 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("status")] PaymentLinkAttributesStatusChoice Status,
         /// <summary>
-        /// The amount of the payment link in subunits.
+        /// Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page).
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_type")] PaymentLinkAttributesAmountTypeChoice AmountType,
         /// <summary>
         /// The 3-letter ISO currency code.
         /// </summary>
@@ -2159,6 +2861,10 @@ public sealed class Client
         /// The ID of the batch that created this payment link, if any.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("batch_id")] string? BatchId = null,
+        /// <summary>
+        /// The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double? Amount = null,
         /// <summary>
         /// The payment-link-specific installment interest bearer override. Null means the merchant's configured default is used.
         /// </summary>
@@ -2437,6 +3143,7 @@ public sealed class Client
     {
         BankAccountValidation,
         Communication,
+        ContactInvoice,
         Dispute,
         Installment,
         Metadata,
@@ -2456,6 +3163,7 @@ public sealed class Client
             {
                 "bank_account_validation" => FeeAttributesKindChoice.BankAccountValidation,
                 "communication" => FeeAttributesKindChoice.Communication,
+                "contact_invoice" => FeeAttributesKindChoice.ContactInvoice,
                 "dispute" => FeeAttributesKindChoice.Dispute,
                 "installment" => FeeAttributesKindChoice.Installment,
                 "metadata" => FeeAttributesKindChoice.Metadata,
@@ -2474,6 +3182,7 @@ public sealed class Client
             {
                 case FeeAttributesKindChoice.BankAccountValidation: writer.WriteStringValue("bank_account_validation"); break;
                 case FeeAttributesKindChoice.Communication: writer.WriteStringValue("communication"); break;
+                case FeeAttributesKindChoice.ContactInvoice: writer.WriteStringValue("contact_invoice"); break;
                 case FeeAttributesKindChoice.Dispute: writer.WriteStringValue("dispute"); break;
                 case FeeAttributesKindChoice.Installment: writer.WriteStringValue("installment"); break;
                 case FeeAttributesKindChoice.Metadata: writer.WriteStringValue("metadata"); break;
@@ -3048,6 +3757,10 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("external_id")] string? ExternalId = null,
         /// <summary>
+        /// The ID of the batch that created this payout, if any.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("batch_id")] string? BatchId = null,
+        /// <summary>
         /// The timestamp when the payout was settled/paid.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("paid_at")] double? PaidAt = null,
@@ -3495,6 +4208,134 @@ public sealed class Client
     );
 
     /// <summary>
+    /// FinalizeContactInvoiceArgs holds the arguments for the finalize-contact-invoice endpoint.
+    /// </summary>
+    public sealed record FinalizeContactInvoiceArgs(
+        /// <summary>
+        /// The ID of the contact invoice to finalize.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId
+    );
+
+    /// <summary>
+    /// FinalizeContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(FinalizeContactInvoiceResultStatusChoiceConverter))]
+    public enum FinalizeContactInvoiceResultStatusChoice
+    {
+        Pending,
+        Due,
+        Paid,
+        Cancelled,
+    }
+
+    private sealed class FinalizeContactInvoiceResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<FinalizeContactInvoiceResultStatusChoice>
+    {
+        public override FinalizeContactInvoiceResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "pending" => FinalizeContactInvoiceResultStatusChoice.Pending,
+                "due" => FinalizeContactInvoiceResultStatusChoice.Due,
+                "paid" => FinalizeContactInvoiceResultStatusChoice.Paid,
+                "cancelled" => FinalizeContactInvoiceResultStatusChoice.Cancelled,
+                _ => throw new System.Text.Json.JsonException($"unknown value for FinalizeContactInvoiceResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, FinalizeContactInvoiceResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case FinalizeContactInvoiceResultStatusChoice.Pending: writer.WriteStringValue("pending"); break;
+                case FinalizeContactInvoiceResultStatusChoice.Due: writer.WriteStringValue("due"); break;
+                case FinalizeContactInvoiceResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
+                case FinalizeContactInvoiceResultStatusChoice.Cancelled: writer.WriteStringValue("cancelled"); break;
+                default: throw new System.Text.Json.JsonException($"unknown FinalizeContactInvoiceResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// FinalizeContactInvoiceResult is the result of the finalize-contact-invoice endpoint.
+    /// </summary>
+    public sealed record FinalizeContactInvoiceResult(
+        /// <summary>
+        /// The unique identifier for the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the contact associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The current status of the invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] FinalizeContactInvoiceResultStatusChoice Status,
+        /// <summary>
+        /// The 3-letter ISO currency code (e.g., 'THB').
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The sum of all line items before adjustments and taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("subtotal")] double Subtotal,
+        /// <summary>
+        /// The amount after sequential adjustments but before parallel taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_before_vat")] double AmountBeforeVat,
+        /// <summary>
+        /// The total amount to be paid, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        /// <summary>
+        /// The sequential adjustments applied to the subtotal.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<AdjustmentAttributes> Adjustments,
+        /// <summary>
+        /// Whether to automatically send the invoice upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool AutoSend,
+        /// <summary>
+        /// How many times the invoice has been sent.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sent_count")] double SentCount,
+        /// <summary>
+        /// The creation timestamp (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The line items associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("lines")] List<ContactInvoiceLineAttributes> Lines,
+        /// <summary>
+        /// The parallel taxes applied to this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<ContactInvoiceTaxAttributes> Taxes,
+        /// <summary>
+        /// The manual invoice number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The date when the invoice is due in ISO 8601 format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// The snapshotted billing address (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("billing_address")] Dictionary<string, object?>? BillingAddress = null,
+        /// <summary>
+        /// The token for the hosted invoice page (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_link_token")] string? InvoiceLinkToken = null,
+        /// <summary>
+        /// When the invoice was last sent (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("last_sent_at")] double? LastSentAt = null
+    );
+
+    /// <summary>
     /// FindBankAccountArgs holds the arguments for the find-bank-account endpoint.
     /// </summary>
     public sealed record FindBankAccountArgs(
@@ -3675,6 +4516,43 @@ public sealed class Client
     }
 
     /// <summary>
+    /// FindBatchResultAuthorizationStatusChoice is the closed set of legal values for "authorization_status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(FindBatchResultAuthorizationStatusChoiceConverter))]
+    public enum FindBatchResultAuthorizationStatusChoice
+    {
+        Requested,
+        Approved,
+        Rejected,
+    }
+
+    private sealed class FindBatchResultAuthorizationStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<FindBatchResultAuthorizationStatusChoice>
+    {
+        public override FindBatchResultAuthorizationStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "REQUESTED" => FindBatchResultAuthorizationStatusChoice.Requested,
+                "APPROVED" => FindBatchResultAuthorizationStatusChoice.Approved,
+                "REJECTED" => FindBatchResultAuthorizationStatusChoice.Rejected,
+                _ => throw new System.Text.Json.JsonException($"unknown value for FindBatchResultAuthorizationStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, FindBatchResultAuthorizationStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case FindBatchResultAuthorizationStatusChoice.Requested: writer.WriteStringValue("REQUESTED"); break;
+                case FindBatchResultAuthorizationStatusChoice.Approved: writer.WriteStringValue("APPROVED"); break;
+                case FindBatchResultAuthorizationStatusChoice.Rejected: writer.WriteStringValue("REJECTED"); break;
+                default: throw new System.Text.Json.JsonException($"unknown FindBatchResultAuthorizationStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
     /// FindBatchResult is the result of the find-batch endpoint.
     /// </summary>
     public sealed record FindBatchResult(
@@ -3709,7 +4587,11 @@ public sealed class Client
         /// <summary>
         /// The failure reason when prepare or processing did not complete. Included when a background job failed.
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("error_message")] string? ErrorMessage = null
+        [property: System.Text.Json.Serialization.JsonPropertyName("error_message")] string? ErrorMessage = null,
+        /// <summary>
+        /// Where approval of this batch's payouts stands. `REQUESTED` while any payout awaits a decision. Once none does, `APPROVED` when at least one payout was approved (a batch with both outcomes counts as approved), otherwise `REJECTED`. Null when no payout in the batch needed approval.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("authorization_status")] FindBatchResultAuthorizationStatusChoice? AuthorizationStatus = null
     );
 
     /// <summary>
@@ -3942,6 +4824,134 @@ public sealed class Client
         /// When the provider accepted the message.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("accepted_at")] double? AcceptedAt = null
+    );
+
+    /// <summary>
+    /// FindContactInvoiceArgs holds the arguments for the find-contact-invoice endpoint.
+    /// </summary>
+    public sealed record FindContactInvoiceArgs(
+        /// <summary>
+        /// The ID of the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId
+    );
+
+    /// <summary>
+    /// FindContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(FindContactInvoiceResultStatusChoiceConverter))]
+    public enum FindContactInvoiceResultStatusChoice
+    {
+        Pending,
+        Due,
+        Paid,
+        Cancelled,
+    }
+
+    private sealed class FindContactInvoiceResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<FindContactInvoiceResultStatusChoice>
+    {
+        public override FindContactInvoiceResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "pending" => FindContactInvoiceResultStatusChoice.Pending,
+                "due" => FindContactInvoiceResultStatusChoice.Due,
+                "paid" => FindContactInvoiceResultStatusChoice.Paid,
+                "cancelled" => FindContactInvoiceResultStatusChoice.Cancelled,
+                _ => throw new System.Text.Json.JsonException($"unknown value for FindContactInvoiceResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, FindContactInvoiceResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case FindContactInvoiceResultStatusChoice.Pending: writer.WriteStringValue("pending"); break;
+                case FindContactInvoiceResultStatusChoice.Due: writer.WriteStringValue("due"); break;
+                case FindContactInvoiceResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
+                case FindContactInvoiceResultStatusChoice.Cancelled: writer.WriteStringValue("cancelled"); break;
+                default: throw new System.Text.Json.JsonException($"unknown FindContactInvoiceResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// FindContactInvoiceResult is the result of the find-contact-invoice endpoint.
+    /// </summary>
+    public sealed record FindContactInvoiceResult(
+        /// <summary>
+        /// The unique identifier for the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the contact associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The current status of the invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] FindContactInvoiceResultStatusChoice Status,
+        /// <summary>
+        /// The 3-letter ISO currency code (e.g., 'THB').
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The sum of all line items before adjustments and taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("subtotal")] double Subtotal,
+        /// <summary>
+        /// The amount after sequential adjustments but before parallel taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_before_vat")] double AmountBeforeVat,
+        /// <summary>
+        /// The total amount to be paid, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        /// <summary>
+        /// The sequential adjustments applied to the subtotal.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<AdjustmentAttributes> Adjustments,
+        /// <summary>
+        /// Whether to automatically send the invoice upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool AutoSend,
+        /// <summary>
+        /// How many times the invoice has been sent.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sent_count")] double SentCount,
+        /// <summary>
+        /// The creation timestamp (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The line items associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("lines")] List<ContactInvoiceLineAttributes> Lines,
+        /// <summary>
+        /// The parallel taxes applied to this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<ContactInvoiceTaxAttributes> Taxes,
+        /// <summary>
+        /// The manual invoice number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The date when the invoice is due in ISO 8601 format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// The snapshotted billing address (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("billing_address")] Dictionary<string, object?>? BillingAddress = null,
+        /// <summary>
+        /// The token for the hosted invoice page (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_link_token")] string? InvoiceLinkToken = null,
+        /// <summary>
+        /// When the invoice was last sent (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("last_sent_at")] double? LastSentAt = null
     );
 
     /// <summary>
@@ -4686,6 +5696,7 @@ public sealed class Client
     public enum FindKeyResultPermissionsChoice
     {
         AuthorizePayout,
+        ManageContactInvoices,
         ManageContacts,
         ManageDeveloperSettings,
         ManageDisputes,
@@ -4713,6 +5724,7 @@ public sealed class Client
             return wire switch
             {
                 "authorize_payout" => FindKeyResultPermissionsChoice.AuthorizePayout,
+                "manage_contact_invoices" => FindKeyResultPermissionsChoice.ManageContactInvoices,
                 "manage_contacts" => FindKeyResultPermissionsChoice.ManageContacts,
                 "manage_developer_settings" => FindKeyResultPermissionsChoice.ManageDeveloperSettings,
                 "manage_disputes" => FindKeyResultPermissionsChoice.ManageDisputes,
@@ -4739,6 +5751,7 @@ public sealed class Client
             switch (value)
             {
                 case FindKeyResultPermissionsChoice.AuthorizePayout: writer.WriteStringValue("authorize_payout"); break;
+                case FindKeyResultPermissionsChoice.ManageContactInvoices: writer.WriteStringValue("manage_contact_invoices"); break;
                 case FindKeyResultPermissionsChoice.ManageContacts: writer.WriteStringValue("manage_contacts"); break;
                 case FindKeyResultPermissionsChoice.ManageDeveloperSettings: writer.WriteStringValue("manage_developer_settings"); break;
                 case FindKeyResultPermissionsChoice.ManageDisputes: writer.WriteStringValue("manage_disputes"); break;
@@ -4788,7 +5801,11 @@ public sealed class Client
         /// <summary>
         /// Permission tokens granted to this key.
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("permissions")] List<FindKeyResultPermissionsChoice> Permissions
+        [property: System.Text.Json.Serialization.JsonPropertyName("permissions")] List<FindKeyResultPermissionsChoice> Permissions,
+        /// <summary>
+        /// IPv4 CIDR ranges the key may be used from. If empty, the key can be used from any IP address.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("ip_allowlist")] List<string> IpAllowlist
     );
 
     /// <summary>
@@ -5218,6 +6235,40 @@ public sealed class Client
     }
 
     /// <summary>
+    /// FindPaymentLinkResultAmountTypeChoice is the closed set of legal values for "amount_type".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(FindPaymentLinkResultAmountTypeChoiceConverter))]
+    public enum FindPaymentLinkResultAmountTypeChoice
+    {
+        MerchantEntered,
+        CustomerEntered,
+    }
+
+    private sealed class FindPaymentLinkResultAmountTypeChoiceConverter : System.Text.Json.Serialization.JsonConverter<FindPaymentLinkResultAmountTypeChoice>
+    {
+        public override FindPaymentLinkResultAmountTypeChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "merchant_entered" => FindPaymentLinkResultAmountTypeChoice.MerchantEntered,
+                "customer_entered" => FindPaymentLinkResultAmountTypeChoice.CustomerEntered,
+                _ => throw new System.Text.Json.JsonException($"unknown value for FindPaymentLinkResultAmountTypeChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, FindPaymentLinkResultAmountTypeChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case FindPaymentLinkResultAmountTypeChoice.MerchantEntered: writer.WriteStringValue("merchant_entered"); break;
+                case FindPaymentLinkResultAmountTypeChoice.CustomerEntered: writer.WriteStringValue("customer_entered"); break;
+                default: throw new System.Text.Json.JsonException($"unknown FindPaymentLinkResultAmountTypeChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
     /// FindPaymentLinkResultInterestBearerChoice is the closed set of legal values for "interest_bearer".
     /// </summary>
     [System.Text.Json.Serialization.JsonConverter(typeof(FindPaymentLinkResultInterestBearerChoiceConverter))]
@@ -5268,9 +6319,9 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("status")] FindPaymentLinkResultStatusChoice Status,
         /// <summary>
-        /// The amount of the payment link in subunits.
+        /// Who enters the amount: `merchant_entered` (set on the link) or `customer_entered` (entered on the checkout page).
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_type")] FindPaymentLinkResultAmountTypeChoice AmountType,
         /// <summary>
         /// The 3-letter ISO currency code.
         /// </summary>
@@ -5307,6 +6358,10 @@ public sealed class Client
         /// The ID of the batch that created this payment link, if any.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("batch_id")] string? BatchId = null,
+        /// <summary>
+        /// The amount of the payment link in subunits. Null when `amount_type` is `customer_entered`.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double? Amount = null,
         /// <summary>
         /// The payment-link-specific installment interest bearer override. Null means the merchant's configured default is used.
         /// </summary>
@@ -5447,6 +6502,10 @@ public sealed class Client
         /// The external ID of the payout.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("external_id")] string? ExternalId = null,
+        /// <summary>
+        /// The ID of the batch that created this payout, if any.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("batch_id")] string? BatchId = null,
         /// <summary>
         /// The timestamp when the payout was settled/paid.
         /// </summary>
@@ -6592,6 +7651,7 @@ public sealed class Client
     public enum ListActivityLogsArgsActivityTypeChoice
     {
         CommunicationChannelActivated,
+        CommunicationChannelCustomEmailRequested,
         Dispute,
         DisputeChallenged,
         DisputeConceded,
@@ -6620,6 +7680,7 @@ public sealed class Client
             return wire switch
             {
                 "communication_channel_activated" => ListActivityLogsArgsActivityTypeChoice.CommunicationChannelActivated,
+                "communication_channel_custom_email_requested" => ListActivityLogsArgsActivityTypeChoice.CommunicationChannelCustomEmailRequested,
                 "dispute" => ListActivityLogsArgsActivityTypeChoice.Dispute,
                 "dispute_challenged" => ListActivityLogsArgsActivityTypeChoice.DisputeChallenged,
                 "dispute_conceded" => ListActivityLogsArgsActivityTypeChoice.DisputeConceded,
@@ -6647,6 +7708,7 @@ public sealed class Client
             switch (value)
             {
                 case ListActivityLogsArgsActivityTypeChoice.CommunicationChannelActivated: writer.WriteStringValue("communication_channel_activated"); break;
+                case ListActivityLogsArgsActivityTypeChoice.CommunicationChannelCustomEmailRequested: writer.WriteStringValue("communication_channel_custom_email_requested"); break;
                 case ListActivityLogsArgsActivityTypeChoice.Dispute: writer.WriteStringValue("dispute"); break;
                 case ListActivityLogsArgsActivityTypeChoice.DisputeChallenged: writer.WriteStringValue("dispute_challenged"); break;
                 case ListActivityLogsArgsActivityTypeChoice.DisputeConceded: writer.WriteStringValue("dispute_conceded"); break;
@@ -6695,6 +7757,7 @@ public sealed class Client
         ///
         /// #### Individual Activities
         /// * `communication_channel_activated`: A communication channel became active
+        /// * `communication_channel_custom_email_requested`: A merchant requested a custom email sender
         /// * `dispute_challenged`: The dispute is being challenged by the merchant.
         /// * `dispute_conceded`: The merchant has conceded the dispute.
         /// * `dispute_escalated`: The dispute has been escalated to the provider.
@@ -6746,6 +7809,7 @@ public sealed class Client
     public enum ActivityLogAttributesActivityTypeChoice
     {
         CommunicationChannelActivated,
+        CommunicationChannelCustomEmailRequested,
         DisputeChallenged,
         DisputeConceded,
         DisputeEscalated,
@@ -6772,6 +7836,7 @@ public sealed class Client
             return wire switch
             {
                 "COMMUNICATION_CHANNEL_ACTIVATED" => ActivityLogAttributesActivityTypeChoice.CommunicationChannelActivated,
+                "COMMUNICATION_CHANNEL_CUSTOM_EMAIL_REQUESTED" => ActivityLogAttributesActivityTypeChoice.CommunicationChannelCustomEmailRequested,
                 "DISPUTE_CHALLENGED" => ActivityLogAttributesActivityTypeChoice.DisputeChallenged,
                 "DISPUTE_CONCEDED" => ActivityLogAttributesActivityTypeChoice.DisputeConceded,
                 "DISPUTE_ESCALATED" => ActivityLogAttributesActivityTypeChoice.DisputeEscalated,
@@ -6797,6 +7862,7 @@ public sealed class Client
             switch (value)
             {
                 case ActivityLogAttributesActivityTypeChoice.CommunicationChannelActivated: writer.WriteStringValue("COMMUNICATION_CHANNEL_ACTIVATED"); break;
+                case ActivityLogAttributesActivityTypeChoice.CommunicationChannelCustomEmailRequested: writer.WriteStringValue("COMMUNICATION_CHANNEL_CUSTOM_EMAIL_REQUESTED"); break;
                 case ActivityLogAttributesActivityTypeChoice.DisputeChallenged: writer.WriteStringValue("DISPUTE_CHALLENGED"); break;
                 case ActivityLogAttributesActivityTypeChoice.DisputeConceded: writer.WriteStringValue("DISPUTE_CONCEDED"); break;
                 case ActivityLogAttributesActivityTypeChoice.DisputeEscalated: writer.WriteStringValue("DISPUTE_ESCALATED"); break;
@@ -6943,6 +8009,7 @@ public sealed class Client
         ///
         /// #### Individual Activities
         /// * `communication_channel_activated`: A communication channel became active
+        /// * `communication_channel_custom_email_requested`: A merchant requested a custom email sender
         /// * `dispute_challenged`: The dispute is being challenged by the merchant.
         /// * `dispute_conceded`: The merchant has conceded the dispute.
         /// * `dispute_escalated`: The dispute has been escalated to the provider.
@@ -7333,6 +8400,43 @@ public sealed class Client
     }
 
     /// <summary>
+    /// BatchAttributesAuthorizationStatusChoice is the closed set of legal values for "authorization_status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(BatchAttributesAuthorizationStatusChoiceConverter))]
+    public enum BatchAttributesAuthorizationStatusChoice
+    {
+        Requested,
+        Approved,
+        Rejected,
+    }
+
+    private sealed class BatchAttributesAuthorizationStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<BatchAttributesAuthorizationStatusChoice>
+    {
+        public override BatchAttributesAuthorizationStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "REQUESTED" => BatchAttributesAuthorizationStatusChoice.Requested,
+                "APPROVED" => BatchAttributesAuthorizationStatusChoice.Approved,
+                "REJECTED" => BatchAttributesAuthorizationStatusChoice.Rejected,
+                _ => throw new System.Text.Json.JsonException($"unknown value for BatchAttributesAuthorizationStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, BatchAttributesAuthorizationStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case BatchAttributesAuthorizationStatusChoice.Requested: writer.WriteStringValue("REQUESTED"); break;
+                case BatchAttributesAuthorizationStatusChoice.Approved: writer.WriteStringValue("APPROVED"); break;
+                case BatchAttributesAuthorizationStatusChoice.Rejected: writer.WriteStringValue("REJECTED"); break;
+                default: throw new System.Text.Json.JsonException($"unknown BatchAttributesAuthorizationStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
     /// BatchAttributes is the "batch" object definition.
     /// </summary>
     public sealed record BatchAttributes(
@@ -7367,7 +8471,11 @@ public sealed class Client
         /// <summary>
         /// The failure reason when prepare or processing did not complete. Included when a background job failed.
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("error_message")] string? ErrorMessage = null
+        [property: System.Text.Json.Serialization.JsonPropertyName("error_message")] string? ErrorMessage = null,
+        /// <summary>
+        /// Where approval of this batch's payouts stands. `REQUESTED` while any payout awaits a decision. Once none does, `APPROVED` when at least one payout was approved (a batch with both outcomes counts as approved), otherwise `REJECTED`. Null when no payout in the batch needed approval.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("authorization_status")] BatchAttributesAuthorizationStatusChoice? AuthorizationStatus = null
     );
 
     /// <summary>
@@ -7487,7 +8595,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("delivery")] CommunicationChannelAttributesDeliveryChoice Delivery,
         /// <summary>
-        /// Whether this channel is the active channel for its delivery.
+        /// Whether this channel can be used to send. A merchant can have a default and a custom email channel active at the same time.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("active")] CommunicationChannelAttributesActiveChoice Active,
         /// <summary>
@@ -7502,6 +8610,46 @@ public sealed class Client
         /// The sender name for an SMS channel. Null for email.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("sender_name")] string? SenderName = null
+    );
+
+    /// <summary>
+    /// ListContactInvoicesArgs holds the arguments for the list-contact-invoices endpoint.
+    /// </summary>
+    public sealed record ListContactInvoicesArgs(
+        /// <summary>
+        /// Number of contact invoices to return per page.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("per_page")] double? PerPage = null,
+        /// <summary>
+        /// Cursor for pagination - return contact invoices created before this invoice UID.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("after")] string? After = null,
+        /// <summary>
+        /// Cursor for pagination - return contact invoices created after this invoice UID.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("before")] string? Before = null
+    );
+
+    /// <summary>
+    /// ListContactInvoicesByContactArgs holds the arguments for the list-contact-invoices-by-contact endpoint.
+    /// </summary>
+    public sealed record ListContactInvoicesByContactArgs(
+        /// <summary>
+        /// The ID of the contact.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// Number of contact invoices to return per page.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("per_page")] double? PerPage = null,
+        /// <summary>
+        /// Cursor for pagination - return contact invoices created after this invoice UID.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("after")] string? After = null,
+        /// <summary>
+        /// Cursor for pagination - return contact invoices created before this invoice UID.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("before")] string? Before = null
     );
 
     /// <summary>
@@ -8180,6 +9328,7 @@ public sealed class Client
     public enum KeyAttributesPermissionsChoice
     {
         AuthorizePayout,
+        ManageContactInvoices,
         ManageContacts,
         ManageDeveloperSettings,
         ManageDisputes,
@@ -8207,6 +9356,7 @@ public sealed class Client
             return wire switch
             {
                 "authorize_payout" => KeyAttributesPermissionsChoice.AuthorizePayout,
+                "manage_contact_invoices" => KeyAttributesPermissionsChoice.ManageContactInvoices,
                 "manage_contacts" => KeyAttributesPermissionsChoice.ManageContacts,
                 "manage_developer_settings" => KeyAttributesPermissionsChoice.ManageDeveloperSettings,
                 "manage_disputes" => KeyAttributesPermissionsChoice.ManageDisputes,
@@ -8233,6 +9383,7 @@ public sealed class Client
             switch (value)
             {
                 case KeyAttributesPermissionsChoice.AuthorizePayout: writer.WriteStringValue("authorize_payout"); break;
+                case KeyAttributesPermissionsChoice.ManageContactInvoices: writer.WriteStringValue("manage_contact_invoices"); break;
                 case KeyAttributesPermissionsChoice.ManageContacts: writer.WriteStringValue("manage_contacts"); break;
                 case KeyAttributesPermissionsChoice.ManageDeveloperSettings: writer.WriteStringValue("manage_developer_settings"); break;
                 case KeyAttributesPermissionsChoice.ManageDisputes: writer.WriteStringValue("manage_disputes"); break;
@@ -8282,7 +9433,11 @@ public sealed class Client
         /// <summary>
         /// Permission tokens granted to this key.
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("permissions")] List<KeyAttributesPermissionsChoice> Permissions
+        [property: System.Text.Json.Serialization.JsonPropertyName("permissions")] List<KeyAttributesPermissionsChoice> Permissions,
+        /// <summary>
+        /// IPv4 CIDR ranges the key may be used from. If empty, the key can be used from any IP address.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("ip_allowlist")] List<string> IpAllowlist
     );
 
     /// <summary>
@@ -9320,6 +10475,7 @@ public sealed class Client
         Plan,
         Payout,
         Refund,
+        ContactInvoice,
         Metadata,
         VirtualAccount,
         BankAccountValidation,
@@ -9339,6 +10495,7 @@ public sealed class Client
                 "PLAN" => PlanSkuAttributesCategoryChoice.Plan,
                 "PAYOUT" => PlanSkuAttributesCategoryChoice.Payout,
                 "REFUND" => PlanSkuAttributesCategoryChoice.Refund,
+                "CONTACT_INVOICE" => PlanSkuAttributesCategoryChoice.ContactInvoice,
                 "METADATA" => PlanSkuAttributesCategoryChoice.Metadata,
                 "VIRTUAL_ACCOUNT" => PlanSkuAttributesCategoryChoice.VirtualAccount,
                 "BANK_ACCOUNT_VALIDATION" => PlanSkuAttributesCategoryChoice.BankAccountValidation,
@@ -9357,6 +10514,7 @@ public sealed class Client
                 case PlanSkuAttributesCategoryChoice.Plan: writer.WriteStringValue("PLAN"); break;
                 case PlanSkuAttributesCategoryChoice.Payout: writer.WriteStringValue("PAYOUT"); break;
                 case PlanSkuAttributesCategoryChoice.Refund: writer.WriteStringValue("REFUND"); break;
+                case PlanSkuAttributesCategoryChoice.ContactInvoice: writer.WriteStringValue("CONTACT_INVOICE"); break;
                 case PlanSkuAttributesCategoryChoice.Metadata: writer.WriteStringValue("METADATA"); break;
                 case PlanSkuAttributesCategoryChoice.VirtualAccount: writer.WriteStringValue("VIRTUAL_ACCOUNT"); break;
                 case PlanSkuAttributesCategoryChoice.BankAccountValidation: writer.WriteStringValue("BANK_ACCOUNT_VALIDATION"); break;
@@ -9683,6 +10841,7 @@ public sealed class Client
         ManageDeveloperSettings,
         ManageTerminals,
         ManageDisputes,
+        ManageContactInvoices,
     }
 
     private sealed class RoleAttributesPermissionsChoiceConverter : System.Text.Json.Serialization.JsonConverter<RoleAttributesPermissionsChoice>
@@ -9710,6 +10869,7 @@ public sealed class Client
                 "manage_developer_settings" => RoleAttributesPermissionsChoice.ManageDeveloperSettings,
                 "manage_terminals" => RoleAttributesPermissionsChoice.ManageTerminals,
                 "manage_disputes" => RoleAttributesPermissionsChoice.ManageDisputes,
+                "manage_contact_invoices" => RoleAttributesPermissionsChoice.ManageContactInvoices,
                 _ => throw new System.Text.Json.JsonException($"unknown value for RoleAttributesPermissionsChoice: {wire}"),
             };
         }
@@ -9736,6 +10896,7 @@ public sealed class Client
                 case RoleAttributesPermissionsChoice.ManageDeveloperSettings: writer.WriteStringValue("manage_developer_settings"); break;
                 case RoleAttributesPermissionsChoice.ManageTerminals: writer.WriteStringValue("manage_terminals"); break;
                 case RoleAttributesPermissionsChoice.ManageDisputes: writer.WriteStringValue("manage_disputes"); break;
+                case RoleAttributesPermissionsChoice.ManageContactInvoices: writer.WriteStringValue("manage_contact_invoices"); break;
                 default: throw new System.Text.Json.JsonException($"unknown RoleAttributesPermissionsChoice member: {value}");
             }
         }
@@ -10689,6 +11850,148 @@ public sealed class Client
     );
 
     /// <summary>
+    /// RemoveContactInvoiceArgs holds the arguments for the remove-contact-invoice endpoint.
+    /// </summary>
+    public sealed record RemoveContactInvoiceArgs(
+        /// <summary>
+        /// The ID of the contact invoice to remove.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId
+    );
+
+    /// <summary>
+    /// RemoveContactInvoiceLineArgs holds the arguments for the remove-contact-invoice-line endpoint.
+    /// </summary>
+    public sealed record RemoveContactInvoiceLineArgs(
+        /// <summary>
+        /// The ID of the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the line item to remove.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_line_id")] string InvoiceLineId
+    );
+
+    /// <summary>
+    /// RemoveContactInvoiceLineResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(RemoveContactInvoiceLineResultStatusChoiceConverter))]
+    public enum RemoveContactInvoiceLineResultStatusChoice
+    {
+        Pending,
+        Due,
+        Paid,
+        Cancelled,
+    }
+
+    private sealed class RemoveContactInvoiceLineResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<RemoveContactInvoiceLineResultStatusChoice>
+    {
+        public override RemoveContactInvoiceLineResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "pending" => RemoveContactInvoiceLineResultStatusChoice.Pending,
+                "due" => RemoveContactInvoiceLineResultStatusChoice.Due,
+                "paid" => RemoveContactInvoiceLineResultStatusChoice.Paid,
+                "cancelled" => RemoveContactInvoiceLineResultStatusChoice.Cancelled,
+                _ => throw new System.Text.Json.JsonException($"unknown value for RemoveContactInvoiceLineResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, RemoveContactInvoiceLineResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case RemoveContactInvoiceLineResultStatusChoice.Pending: writer.WriteStringValue("pending"); break;
+                case RemoveContactInvoiceLineResultStatusChoice.Due: writer.WriteStringValue("due"); break;
+                case RemoveContactInvoiceLineResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
+                case RemoveContactInvoiceLineResultStatusChoice.Cancelled: writer.WriteStringValue("cancelled"); break;
+                default: throw new System.Text.Json.JsonException($"unknown RemoveContactInvoiceLineResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// RemoveContactInvoiceLineResult is the result of the remove-contact-invoice-line endpoint.
+    /// </summary>
+    public sealed record RemoveContactInvoiceLineResult(
+        /// <summary>
+        /// The unique identifier for the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the contact associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The current status of the invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] RemoveContactInvoiceLineResultStatusChoice Status,
+        /// <summary>
+        /// The 3-letter ISO currency code (e.g., 'THB').
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The sum of all line items before adjustments and taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("subtotal")] double Subtotal,
+        /// <summary>
+        /// The amount after sequential adjustments but before parallel taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_before_vat")] double AmountBeforeVat,
+        /// <summary>
+        /// The total amount to be paid, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        /// <summary>
+        /// The sequential adjustments applied to the subtotal.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<AdjustmentAttributes> Adjustments,
+        /// <summary>
+        /// Whether to automatically send the invoice upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool AutoSend,
+        /// <summary>
+        /// How many times the invoice has been sent.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sent_count")] double SentCount,
+        /// <summary>
+        /// The creation timestamp (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The line items associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("lines")] List<ContactInvoiceLineAttributes> Lines,
+        /// <summary>
+        /// The parallel taxes applied to this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<ContactInvoiceTaxAttributes> Taxes,
+        /// <summary>
+        /// The manual invoice number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The date when the invoice is due in ISO 8601 format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// The snapshotted billing address (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("billing_address")] Dictionary<string, object?>? BillingAddress = null,
+        /// <summary>
+        /// The token for the hosted invoice page (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_link_token")] string? InvoiceLinkToken = null,
+        /// <summary>
+        /// When the invoice was last sent (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("last_sent_at")] double? LastSentAt = null
+    );
+
+    /// <summary>
     /// RemoveFromMetadataSetArgs holds the arguments for the remove-from-metadata-set endpoint.
     /// </summary>
     public sealed record RemoveFromMetadataSetArgs(
@@ -10789,6 +12092,150 @@ public sealed class Client
     );
 
     /// <summary>
+    /// RequestCommunicationChannelArgs holds the arguments for the request-communication-channel endpoint.
+    /// </summary>
+    public sealed record RequestCommunicationChannelArgs(
+        /// <summary>
+        /// The sender address, including its domain.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("email")] string Email
+    );
+
+    /// <summary>
+    /// RequestCommunicationChannelResultDeliveryChoice is the closed set of legal values for "delivery".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(RequestCommunicationChannelResultDeliveryChoiceConverter))]
+    public enum RequestCommunicationChannelResultDeliveryChoice
+    {
+        Email,
+        Sms,
+    }
+
+    private sealed class RequestCommunicationChannelResultDeliveryChoiceConverter : System.Text.Json.Serialization.JsonConverter<RequestCommunicationChannelResultDeliveryChoice>
+    {
+        public override RequestCommunicationChannelResultDeliveryChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "email" => RequestCommunicationChannelResultDeliveryChoice.Email,
+                "sms" => RequestCommunicationChannelResultDeliveryChoice.Sms,
+                _ => throw new System.Text.Json.JsonException($"unknown value for RequestCommunicationChannelResultDeliveryChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, RequestCommunicationChannelResultDeliveryChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case RequestCommunicationChannelResultDeliveryChoice.Email: writer.WriteStringValue("email"); break;
+                case RequestCommunicationChannelResultDeliveryChoice.Sms: writer.WriteStringValue("sms"); break;
+                default: throw new System.Text.Json.JsonException($"unknown RequestCommunicationChannelResultDeliveryChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// RequestCommunicationChannelResultActiveChoice is the closed set of legal values for "active".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(RequestCommunicationChannelResultActiveChoiceConverter))]
+    public enum RequestCommunicationChannelResultActiveChoice
+    {
+        True,
+        False,
+    }
+
+    private sealed class RequestCommunicationChannelResultActiveChoiceConverter : System.Text.Json.Serialization.JsonConverter<RequestCommunicationChannelResultActiveChoice>
+    {
+        public override RequestCommunicationChannelResultActiveChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetBoolean();
+            return wire switch
+            {
+                true => RequestCommunicationChannelResultActiveChoice.True,
+                false => RequestCommunicationChannelResultActiveChoice.False,
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, RequestCommunicationChannelResultActiveChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case RequestCommunicationChannelResultActiveChoice.True: writer.WriteBooleanValue(true); break;
+                case RequestCommunicationChannelResultActiveChoice.False: writer.WriteBooleanValue(false); break;
+                default: throw new System.Text.Json.JsonException($"unknown RequestCommunicationChannelResultActiveChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// RequestCommunicationChannelResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(RequestCommunicationChannelResultStatusChoiceConverter))]
+    public enum RequestCommunicationChannelResultStatusChoice
+    {
+        Active,
+        PendingSetup,
+        Inactive,
+    }
+
+    private sealed class RequestCommunicationChannelResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<RequestCommunicationChannelResultStatusChoice>
+    {
+        public override RequestCommunicationChannelResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "active" => RequestCommunicationChannelResultStatusChoice.Active,
+                "pending_setup" => RequestCommunicationChannelResultStatusChoice.PendingSetup,
+                "inactive" => RequestCommunicationChannelResultStatusChoice.Inactive,
+                _ => throw new System.Text.Json.JsonException($"unknown value for RequestCommunicationChannelResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, RequestCommunicationChannelResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case RequestCommunicationChannelResultStatusChoice.Active: writer.WriteStringValue("active"); break;
+                case RequestCommunicationChannelResultStatusChoice.PendingSetup: writer.WriteStringValue("pending_setup"); break;
+                case RequestCommunicationChannelResultStatusChoice.Inactive: writer.WriteStringValue("inactive"); break;
+                default: throw new System.Text.Json.JsonException($"unknown RequestCommunicationChannelResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// RequestCommunicationChannelResult is the result of the request-communication-channel endpoint.
+    /// </summary>
+    public sealed record RequestCommunicationChannelResult(
+        /// <summary>
+        /// The ID of the communication channel.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("communication_channel_id")] string CommunicationChannelId,
+        /// <summary>
+        /// How messages are delivered on this channel.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("delivery")] RequestCommunicationChannelResultDeliveryChoice Delivery,
+        /// <summary>
+        /// Whether this channel can be used to send. A merchant can have a default and a custom email channel active at the same time.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("active")] RequestCommunicationChannelResultActiveChoice Active,
+        /// <summary>
+        /// The channel status. Custom email stays `pending_setup` until setup is confirmed.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] RequestCommunicationChannelResultStatusChoice Status,
+        /// <summary>
+        /// The from-address for an email channel. Null for SMS.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("email")] string? Email = null,
+        /// <summary>
+        /// The sender name for an SMS channel. Null for email.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sender_name")] string? SenderName = null
+    );
+
+    /// <summary>
     /// RequestPaymentArgs holds the arguments for the request-payment endpoint.
     /// </summary>
     public sealed record RequestPaymentArgs(
@@ -10869,6 +12316,134 @@ public sealed class Client
         /// will not block the payment flow.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("save_card")] string? SaveCard = null
+    );
+
+    /// <summary>
+    /// ResendContactInvoiceArgs holds the arguments for the resend-contact-invoice endpoint.
+    /// </summary>
+    public sealed record ResendContactInvoiceArgs(
+        /// <summary>
+        /// The ID of the contact invoice to resend.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId
+    );
+
+    /// <summary>
+    /// ResendContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(ResendContactInvoiceResultStatusChoiceConverter))]
+    public enum ResendContactInvoiceResultStatusChoice
+    {
+        Pending,
+        Due,
+        Paid,
+        Cancelled,
+    }
+
+    private sealed class ResendContactInvoiceResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<ResendContactInvoiceResultStatusChoice>
+    {
+        public override ResendContactInvoiceResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "pending" => ResendContactInvoiceResultStatusChoice.Pending,
+                "due" => ResendContactInvoiceResultStatusChoice.Due,
+                "paid" => ResendContactInvoiceResultStatusChoice.Paid,
+                "cancelled" => ResendContactInvoiceResultStatusChoice.Cancelled,
+                _ => throw new System.Text.Json.JsonException($"unknown value for ResendContactInvoiceResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, ResendContactInvoiceResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case ResendContactInvoiceResultStatusChoice.Pending: writer.WriteStringValue("pending"); break;
+                case ResendContactInvoiceResultStatusChoice.Due: writer.WriteStringValue("due"); break;
+                case ResendContactInvoiceResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
+                case ResendContactInvoiceResultStatusChoice.Cancelled: writer.WriteStringValue("cancelled"); break;
+                default: throw new System.Text.Json.JsonException($"unknown ResendContactInvoiceResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// ResendContactInvoiceResult is the result of the resend-contact-invoice endpoint.
+    /// </summary>
+    public sealed record ResendContactInvoiceResult(
+        /// <summary>
+        /// The unique identifier for the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the contact associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The current status of the invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] ResendContactInvoiceResultStatusChoice Status,
+        /// <summary>
+        /// The 3-letter ISO currency code (e.g., 'THB').
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The sum of all line items before adjustments and taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("subtotal")] double Subtotal,
+        /// <summary>
+        /// The amount after sequential adjustments but before parallel taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_before_vat")] double AmountBeforeVat,
+        /// <summary>
+        /// The total amount to be paid, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        /// <summary>
+        /// The sequential adjustments applied to the subtotal.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<AdjustmentAttributes> Adjustments,
+        /// <summary>
+        /// Whether to automatically send the invoice upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool AutoSend,
+        /// <summary>
+        /// How many times the invoice has been sent.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sent_count")] double SentCount,
+        /// <summary>
+        /// The creation timestamp (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The line items associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("lines")] List<ContactInvoiceLineAttributes> Lines,
+        /// <summary>
+        /// The parallel taxes applied to this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<ContactInvoiceTaxAttributes> Taxes,
+        /// <summary>
+        /// The manual invoice number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The date when the invoice is due in ISO 8601 format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// The snapshotted billing address (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("billing_address")] Dictionary<string, object?>? BillingAddress = null,
+        /// <summary>
+        /// The token for the hosted invoice page (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_link_token")] string? InvoiceLinkToken = null,
+        /// <summary>
+        /// When the invoice was last sent (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("last_sent_at")] double? LastSentAt = null
     );
 
     /// <summary>
@@ -11497,6 +13072,10 @@ public sealed class Client
         /// The unique identifier of the merchant installation associated with this checkout
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("installation_id")] string InstallationId,
+        /// <summary>
+        /// Whether the payment from this checkout is captured automatically. Installments and other payment methods that do not support authorization are always captured.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("capture")] bool Capture,
         /// <summary>
         /// The URL where the customer will be redirected to make payment
         /// </summary>
@@ -13610,7 +15189,7 @@ public sealed class Client
         /// <summary>
         /// The recipient's mobile number for PromptPay payouts. Required when `payout_method` is `mobile_number`.
         /// Accepts local format (e.g. `0812223333`) or E.164 format (e.g. `+66812223333`).
-        /// Dashes and spaces are accepted and will be stripped automatically (e.g. `081-222-3333`).
+        /// Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters (e.g. `081-222-3333`).
         /// If no country prefix is provided, it is inferred from the provider's country.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("mobile_number")] string? MobileNumber = null,
@@ -13628,7 +15207,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("external_id")] string? ExternalId = null,
         /// <summary>
-        /// The recipient's mobile number. If provided and `update_contact` is true (the default), the contact's mobile number is updated to this value. Dashes and spaces are accepted and will be stripped automatically.
+        /// The recipient's mobile number. If provided and `update_contact` is true (the default), the contact's mobile number is updated to this value. Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("recipient_mobile")] string? RecipientMobile = null,
         /// <summary>
@@ -13844,6 +15423,39 @@ public sealed class Client
     }
 
     /// <summary>
+    /// StartCheckoutArgsCaptureChoice is the closed set of legal values for "capture".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(StartCheckoutArgsCaptureChoiceConverter))]
+    public enum StartCheckoutArgsCaptureChoice
+    {
+        True,
+        False,
+    }
+
+    private sealed class StartCheckoutArgsCaptureChoiceConverter : System.Text.Json.Serialization.JsonConverter<StartCheckoutArgsCaptureChoice>
+    {
+        public override StartCheckoutArgsCaptureChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetBoolean();
+            return wire switch
+            {
+                true => StartCheckoutArgsCaptureChoice.True,
+                false => StartCheckoutArgsCaptureChoice.False,
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, StartCheckoutArgsCaptureChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case StartCheckoutArgsCaptureChoice.True: writer.WriteBooleanValue(true); break;
+                case StartCheckoutArgsCaptureChoice.False: writer.WriteBooleanValue(false); break;
+                default: throw new System.Text.Json.JsonException($"unknown StartCheckoutArgsCaptureChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
     /// StartCheckoutArgs holds the arguments for the start-checkout endpoint.
     /// </summary>
     public sealed record StartCheckoutArgs(
@@ -13869,6 +15481,12 @@ public sealed class Client
         /// Overrides who bears installment interest for this checkout. When omitted, the merchant's configured default is used.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("interest_bearer")] StartCheckoutArgsInterestBearerChoice? InterestBearer = null,
+        /// <summary>
+        /// If false, supported card payments are authorized without capture, so you can
+        /// capture them later with `capture-payment`. Installments and other payment
+        /// methods that do not support authorization are always captured. Defaults to true.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("capture")] StartCheckoutArgsCaptureChoice? Capture = null,
         /// <summary>
         /// Your unique reference for this checkout, such as an order or invoice number.
         /// It is copied onto the payment when the customer completes checkout, so you
@@ -13959,6 +15577,10 @@ public sealed class Client
         /// The unique identifier of the merchant installation associated with this checkout
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("installation_id")] string InstallationId,
+        /// <summary>
+        /// Whether the payment from this checkout is captured automatically. Installments and other payment methods that do not support authorization are always captured.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("capture")] bool Capture,
         /// <summary>
         /// The URL where the customer will be redirected to make payment
         /// </summary>
@@ -14903,7 +16525,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("contact_email")] string? ContactEmail = null,
         /// <summary>
-        /// The new mobile number for the contact. Optional but must be unique if provided. Dashes and spaces are accepted and will be stripped automatically.
+        /// The new mobile number for the contact. Optional but must be unique if provided. Any character other than a digit is removed automatically, including spaces, dashes, symbols and letters.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("contact_mobile")] string? ContactMobile = null,
         /// <summary>
@@ -14914,6 +16536,302 @@ public sealed class Client
         /// Whether the contact is a favorite. Optional.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("favorite")] bool? Favorite = null
+    );
+
+    /// <summary>
+    /// UpdateContactInvoiceArgs holds the arguments for the update-contact-invoice endpoint.
+    /// </summary>
+    public sealed record UpdateContactInvoiceArgs(
+        /// <summary>
+        /// The ID of the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The currency for the invoice. Supported currencies: THB, USD.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string? Currency = null,
+        /// <summary>
+        /// The manual invoice number. Must be unique per merchant.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The due date in YYYY-MM-DD format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// Array of adjustments: { label: string, percentage: float, behavior: 'add'|'deduct' }
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<object>? Adjustments = null,
+        /// <summary>
+        /// Complete replacement tax configuration: { type: 'VAT'|'WHT', rate: number }. VAT is added and WHT is deducted; both are non-inclusive.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<object>? Taxes = null,
+        /// <summary>
+        /// Whether to send the invoice automatically upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool? AutoSend = null
+    );
+
+    /// <summary>
+    /// UpdateContactInvoiceResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(UpdateContactInvoiceResultStatusChoiceConverter))]
+    public enum UpdateContactInvoiceResultStatusChoice
+    {
+        Pending,
+        Due,
+        Paid,
+        Cancelled,
+    }
+
+    private sealed class UpdateContactInvoiceResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<UpdateContactInvoiceResultStatusChoice>
+    {
+        public override UpdateContactInvoiceResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "pending" => UpdateContactInvoiceResultStatusChoice.Pending,
+                "due" => UpdateContactInvoiceResultStatusChoice.Due,
+                "paid" => UpdateContactInvoiceResultStatusChoice.Paid,
+                "cancelled" => UpdateContactInvoiceResultStatusChoice.Cancelled,
+                _ => throw new System.Text.Json.JsonException($"unknown value for UpdateContactInvoiceResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, UpdateContactInvoiceResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case UpdateContactInvoiceResultStatusChoice.Pending: writer.WriteStringValue("pending"); break;
+                case UpdateContactInvoiceResultStatusChoice.Due: writer.WriteStringValue("due"); break;
+                case UpdateContactInvoiceResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
+                case UpdateContactInvoiceResultStatusChoice.Cancelled: writer.WriteStringValue("cancelled"); break;
+                default: throw new System.Text.Json.JsonException($"unknown UpdateContactInvoiceResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// UpdateContactInvoiceResult is the result of the update-contact-invoice endpoint.
+    /// </summary>
+    public sealed record UpdateContactInvoiceResult(
+        /// <summary>
+        /// The unique identifier for the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the contact associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The current status of the invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] UpdateContactInvoiceResultStatusChoice Status,
+        /// <summary>
+        /// The 3-letter ISO currency code (e.g., 'THB').
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The sum of all line items before adjustments and taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("subtotal")] double Subtotal,
+        /// <summary>
+        /// The amount after sequential adjustments but before parallel taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_before_vat")] double AmountBeforeVat,
+        /// <summary>
+        /// The total amount to be paid, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        /// <summary>
+        /// The sequential adjustments applied to the subtotal.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<AdjustmentAttributes> Adjustments,
+        /// <summary>
+        /// Whether to automatically send the invoice upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool AutoSend,
+        /// <summary>
+        /// How many times the invoice has been sent.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sent_count")] double SentCount,
+        /// <summary>
+        /// The creation timestamp (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The line items associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("lines")] List<ContactInvoiceLineAttributes> Lines,
+        /// <summary>
+        /// The parallel taxes applied to this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<ContactInvoiceTaxAttributes> Taxes,
+        /// <summary>
+        /// The manual invoice number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The date when the invoice is due in ISO 8601 format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// The snapshotted billing address (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("billing_address")] Dictionary<string, object?>? BillingAddress = null,
+        /// <summary>
+        /// The token for the hosted invoice page (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_link_token")] string? InvoiceLinkToken = null,
+        /// <summary>
+        /// When the invoice was last sent (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("last_sent_at")] double? LastSentAt = null
+    );
+
+    /// <summary>
+    /// UpdateContactInvoiceLineArgs holds the arguments for the update-contact-invoice-line endpoint.
+    /// </summary>
+    public sealed record UpdateContactInvoiceLineArgs(
+        /// <summary>
+        /// The ID of the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the line item to update.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_line_id")] string InvoiceLineId,
+        /// <summary>
+        /// Description of the item or service.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("description")] string? Description = null,
+        /// <summary>
+        /// Quantity of the item.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("quantity")] double? Quantity = null,
+        /// <summary>
+        /// Unit price in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("unit_price")] double? UnitPrice = null
+    );
+
+    /// <summary>
+    /// UpdateContactInvoiceLineResultStatusChoice is the closed set of legal values for "status".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(UpdateContactInvoiceLineResultStatusChoiceConverter))]
+    public enum UpdateContactInvoiceLineResultStatusChoice
+    {
+        Pending,
+        Due,
+        Paid,
+        Cancelled,
+    }
+
+    private sealed class UpdateContactInvoiceLineResultStatusChoiceConverter : System.Text.Json.Serialization.JsonConverter<UpdateContactInvoiceLineResultStatusChoice>
+    {
+        public override UpdateContactInvoiceLineResultStatusChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "pending" => UpdateContactInvoiceLineResultStatusChoice.Pending,
+                "due" => UpdateContactInvoiceLineResultStatusChoice.Due,
+                "paid" => UpdateContactInvoiceLineResultStatusChoice.Paid,
+                "cancelled" => UpdateContactInvoiceLineResultStatusChoice.Cancelled,
+                _ => throw new System.Text.Json.JsonException($"unknown value for UpdateContactInvoiceLineResultStatusChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, UpdateContactInvoiceLineResultStatusChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case UpdateContactInvoiceLineResultStatusChoice.Pending: writer.WriteStringValue("pending"); break;
+                case UpdateContactInvoiceLineResultStatusChoice.Due: writer.WriteStringValue("due"); break;
+                case UpdateContactInvoiceLineResultStatusChoice.Paid: writer.WriteStringValue("paid"); break;
+                case UpdateContactInvoiceLineResultStatusChoice.Cancelled: writer.WriteStringValue("cancelled"); break;
+                default: throw new System.Text.Json.JsonException($"unknown UpdateContactInvoiceLineResultStatusChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
+    /// UpdateContactInvoiceLineResult is the result of the update-contact-invoice-line endpoint.
+    /// </summary>
+    public sealed record UpdateContactInvoiceLineResult(
+        /// <summary>
+        /// The unique identifier for the contact invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_id")] string InvoiceId,
+        /// <summary>
+        /// The ID of the contact associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("contact_id")] string ContactId,
+        /// <summary>
+        /// The current status of the invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("status")] UpdateContactInvoiceLineResultStatusChoice Status,
+        /// <summary>
+        /// The 3-letter ISO currency code (e.g., 'THB').
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("currency")] string Currency,
+        /// <summary>
+        /// The sum of all line items before adjustments and taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("subtotal")] double Subtotal,
+        /// <summary>
+        /// The amount after sequential adjustments but before parallel taxes, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount_before_vat")] double AmountBeforeVat,
+        /// <summary>
+        /// The total amount to be paid, in subunits.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("amount")] double Amount,
+        /// <summary>
+        /// The sequential adjustments applied to the subtotal.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("adjustments")] List<AdjustmentAttributes> Adjustments,
+        /// <summary>
+        /// Whether to automatically send the invoice upon finalization.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("auto_send")] bool AutoSend,
+        /// <summary>
+        /// How many times the invoice has been sent.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("sent_count")] double SentCount,
+        /// <summary>
+        /// The creation timestamp (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("created_at")] double CreatedAt,
+        /// <summary>
+        /// The line items associated with this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("lines")] List<ContactInvoiceLineAttributes> Lines,
+        /// <summary>
+        /// The parallel taxes applied to this invoice.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("taxes")] List<ContactInvoiceTaxAttributes> Taxes,
+        /// <summary>
+        /// The manual invoice number.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("number")] string? Number = null,
+        /// <summary>
+        /// The date when the invoice is due in ISO 8601 format.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("due_date")] string? DueDate = null,
+        /// <summary>
+        /// The snapshotted billing address (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("billing_address")] Dictionary<string, object?>? BillingAddress = null,
+        /// <summary>
+        /// The token for the hosted invoice page (available after finalization).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("invoice_link_token")] string? InvoiceLinkToken = null,
+        /// <summary>
+        /// When the invoice was last sent (Unix timestamp).
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("last_sent_at")] double? LastSentAt = null
     );
 
     /// <summary>
@@ -15070,7 +16988,15 @@ public sealed class Client
         /// <summary>
         /// The new descriptive name for the key. Choose a name that clearly identifies the key's purpose and usage context.
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("name")] string Name
+        [property: System.Text.Json.Serialization.JsonPropertyName("name")] string Name,
+        /// <summary>
+        /// The complete list of IPv4 CIDR ranges (e.g. `203.0.113.0/24`, or a single address such as
+        /// `198.51.100.7`, which is treated as `/32`) the key may be used from. Up to 10 ranges are allowed.
+        /// You can pass an array or a comma-separated string (e.g. `203.0.113.0/24,198.51.100.7`).
+        /// IPv6 is not supported. Replaces the existing list; an empty array removes the restriction. If omitted,
+        /// the existing list is unchanged.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("ip_allowlist")] List<object>? IpAllowlist = null
     );
 
     /// <summary>
@@ -15802,6 +17728,76 @@ public sealed class Client
         {
             var previous = await raw.PreviousPageAsync().ConfigureAwait(false);
             return previous is null ? null : new ListBatchesPage(previous);
+        }
+    }
+
+    /// <summary>
+    /// ListContactInvoicesPage is a page of results, wrapping the real global::WebFunction.Page
+    /// with item-level typing on Items that the real type can't provide by itself
+    /// (its own Items returns IReadOnlyList<object?>).
+    /// </summary>
+    public sealed class ListContactInvoicesPage
+    {
+        private readonly global::WebFunction.Page raw;
+
+        internal ListContactInvoicesPage(global::WebFunction.Page raw)
+        {
+            this.raw = raw;
+        }
+
+        /// <summary>
+        /// This page's items, decoded into their typed shape.
+        /// </summary>
+        public List<object> Items => DecodeResult<List<object>>(raw.Items);
+
+        public bool HasNext => raw.HasNext;
+        public bool HasPrevious => raw.HasPrevious;
+
+        public async Task<ListContactInvoicesPage?> NextPageAsync()
+        {
+            var next = await raw.NextPageAsync().ConfigureAwait(false);
+            return next is null ? null : new ListContactInvoicesPage(next);
+        }
+
+        public async Task<ListContactInvoicesPage?> PreviousPageAsync()
+        {
+            var previous = await raw.PreviousPageAsync().ConfigureAwait(false);
+            return previous is null ? null : new ListContactInvoicesPage(previous);
+        }
+    }
+
+    /// <summary>
+    /// ListContactInvoicesByContactPage is a page of results, wrapping the real global::WebFunction.Page
+    /// with item-level typing on Items that the real type can't provide by itself
+    /// (its own Items returns IReadOnlyList<object?>).
+    /// </summary>
+    public sealed class ListContactInvoicesByContactPage
+    {
+        private readonly global::WebFunction.Page raw;
+
+        internal ListContactInvoicesByContactPage(global::WebFunction.Page raw)
+        {
+            this.raw = raw;
+        }
+
+        /// <summary>
+        /// This page's items, decoded into their typed shape.
+        /// </summary>
+        public List<object> Items => DecodeResult<List<object>>(raw.Items);
+
+        public bool HasNext => raw.HasNext;
+        public bool HasPrevious => raw.HasPrevious;
+
+        public async Task<ListContactInvoicesByContactPage?> NextPageAsync()
+        {
+            var next = await raw.NextPageAsync().ConfigureAwait(false);
+            return next is null ? null : new ListContactInvoicesByContactPage(next);
+        }
+
+        public async Task<ListContactInvoicesByContactPage?> PreviousPageAsync()
+        {
+            var previous = await raw.PreviousPageAsync().ConfigureAwait(false);
+            return previous is null ? null : new ListContactInvoicesByContactPage(previous);
         }
     }
 
@@ -16584,6 +18580,39 @@ public sealed class Client
     }
 
     /// <summary>
+    /// ## Add contact invoice
+    ///
+    /// Creates a new draft contact invoice. The invoice starts in `pending` state.
+    /// Adjustments and supported taxes can be configured when the invoice is created.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "VALIDATION_ERROR" - Validation failed for the provided attributes.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<AddContactInvoiceResult> AddContactInvoice(AddContactInvoiceArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("add-contact-invoice", argsMap).ConfigureAwait(false);
+        return DecodeResult<AddContactInvoiceResult>(result);
+    }
+
+    /// <summary>
+    /// ## Add contact invoice line
+    ///
+    /// Adds a new line item to a pending contact invoice.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact invoice was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "FORBIDDEN" - The invoice is locked and cannot be modified.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<AddContactInvoiceLineResult> AddContactInvoiceLine(AddContactInvoiceLineArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("add-contact-invoice-line", argsMap).ConfigureAwait(false);
+        return DecodeResult<AddContactInvoiceLineResult>(result);
+    }
+
+    /// <summary>
     /// ## Add a key person
     ///
     /// Add a key person to your business merchant account. Key people are individuals
@@ -16622,6 +18651,8 @@ public sealed class Client
     ///
     /// Create a new payment link that can be shared with customers to collect payments.
     /// A payment link is a unique URL that redirects customers to a hosted checkout page.
+    ///
+    /// By default the merchant sets the amount. Pass `amount_type: customer_entered` to let the customer enter it on the checkout page instead.
     ///
     /// If no `installation_*` attributes are provided, the merchant's default link installation will be used.
     /// If any `installation_*` attributes (like `installation_email_capture`) are provided,
@@ -16998,6 +19029,21 @@ public sealed class Client
     }
 
     /// <summary>
+    /// ## Duplicate contact invoice
+    ///
+    /// Creates a new pending copy of an existing contact invoice. The number and delivery history are cleared.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact invoice was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<DuplicateContactInvoiceResult> DuplicateContactInvoice(DuplicateContactInvoiceArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("duplicate-contact-invoice", argsMap).ConfigureAwait(false);
+        return DecodeResult<DuplicateContactInvoiceResult>(result);
+    }
+
+    /// <summary>
     /// ## Enable an SDK installation
     ///
     /// Re-enable a previously disabled SDK installation. Once enabled, the installation
@@ -17250,6 +19296,23 @@ public sealed class Client
     }
 
     /// <summary>
+    /// ## Finalize contact invoice
+    ///
+    /// Finalizes a pending contact invoice, transitioning its status to `due`.
+    /// This action snapshots the billing address, generates a secure link, and locks the invoice.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact invoice was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "VALIDATION_ERROR" - Finalization failed (e.g., missing invoice number or amount below minimum).</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<FinalizeContactInvoiceResult> FinalizeContactInvoice(FinalizeContactInvoiceArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("finalize-contact-invoice", argsMap).ConfigureAwait(false);
+        return DecodeResult<FinalizeContactInvoiceResult>(result);
+    }
+
+    /// <summary>
     /// ## Find bank account
     ///
     /// Retrieves details about a specific bank account. The `bank_account_id` can be either the internal
@@ -17272,7 +19335,7 @@ public sealed class Client
     ///
     /// Retrieve a batch by ID, including its current status, any prepare or processing error,
     /// the preview download URL when prepare has completed, and the result download URL when
-    /// processing has completed. `awaiting_authorization` is true when any payout in the batch is still requested.
+    /// processing has completed. `awaiting_authorization` is true when any payout in the batch is still requested, and `authorization_status` says whether the batch's payouts are requested, approved or rejected.
     /// </summary>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The batch was not found.</exception>
     /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
@@ -17318,6 +19381,21 @@ public sealed class Client
         var argsMap = ToArgsMap(args);
         var result = await CallAsync("find-communication-delivery", argsMap).ConfigureAwait(false);
         return DecodeResult<FindCommunicationDeliveryResult>(result);
+    }
+
+    /// <summary>
+    /// ## Find contact invoice
+    ///
+    /// Retrieves a single contact invoice by its UID, including all line items and taxes.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact invoice was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<FindContactInvoiceResult> FindContactInvoice(FindContactInvoiceArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("find-contact-invoice", argsMap).ConfigureAwait(false);
+        return DecodeResult<FindContactInvoiceResult>(result);
     }
 
     /// <summary>
@@ -17728,7 +19806,7 @@ public sealed class Client
     ///
     /// Returns a paginated list of batches for the authenticated merchant, newest first.
     /// A caller only receives batch types their permissions allow.
-    /// `awaiting_authorization` is true when any payout in the batch is still requested.
+    /// `awaiting_authorization` is true when any payout in the batch is still requested, and `authorization_status` says whether the batch's payouts are requested, approved or rejected.
     ///
     /// Optionally filter by `type` to return only batches of that kind (for example `PAYMENT_LINK`).
     /// </summary>
@@ -17759,6 +19837,43 @@ public sealed class Client
         var argsMap = new Dictionary<string, object?>();
         var result = await CallAsync("list-communication-channels", argsMap).ConfigureAwait(false);
         return DecodeResult<List<CommunicationChannelAttributes>>(result);
+    }
+
+    /// <summary>
+    /// ## List contact invoices
+    ///
+    /// Lists all contact invoices for the current merchant, ordered by creation date (newest first).
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<ListContactInvoicesPage> ListContactInvoices(ListContactInvoicesArgs? args = null)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("list-contact-invoices", argsMap).ConfigureAwait(false);
+        if (result is not global::WebFunction.Page page)
+        {
+            throw new InvalidOperationException($"unexpected result type {result?.GetType()} for paginated endpoint");
+        }
+        return new ListContactInvoicesPage(page);
+    }
+
+    /// <summary>
+    /// ## List contact invoices by contact
+    ///
+    /// Lists all contact invoices for a specific contact, ordered by creation date (newest first).
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<ListContactInvoicesByContactPage> ListContactInvoicesByContact(ListContactInvoicesByContactArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("list-contact-invoices-by-contact", argsMap).ConfigureAwait(false);
+        if (result is not global::WebFunction.Page page)
+        {
+            throw new InvalidOperationException($"unexpected result type {result?.GetType()} for paginated endpoint");
+        }
+        return new ListContactInvoicesByContactPage(page);
     }
 
     /// <summary>
@@ -18527,6 +20642,38 @@ public sealed class Client
     }
 
     /// <summary>
+    /// ## Remove contact invoice
+    ///
+    /// Deletes a pending contact invoice. If the invoice is not in `pending` state, it cannot be deleted.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact invoice was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "FORBIDDEN" - The contact invoice is not in pending state and cannot be deleted.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<bool> RemoveContactInvoice(RemoveContactInvoiceArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("remove-contact-invoice", argsMap).ConfigureAwait(false);
+        return DecodeResult<bool>(result);
+    }
+
+    /// <summary>
+    /// ## Remove contact invoice line
+    ///
+    /// Removes a line item from a pending contact invoice.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact invoice or line item was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "FORBIDDEN" - The invoice is locked and cannot be modified.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<RemoveContactInvoiceLineResult> RemoveContactInvoiceLine(RemoveContactInvoiceLineArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("remove-contact-invoice-line", argsMap).ConfigureAwait(false);
+        return DecodeResult<RemoveContactInvoiceLineResult>(result);
+    }
+
+    /// <summary>
     /// ## Remove from metadata set
     ///
     /// Removes an item from a metadata set. A metadata set is an array of unique values. This endpoint
@@ -18691,6 +20838,31 @@ public sealed class Client
     }
 
     /// <summary>
+    /// ## Request a communication channel
+    ///
+    /// Requests a custom email sender for this merchant. The channel starts with status
+    /// `pending_setup` and cannot send until Reservepay confirms the setup. Once confirmed,
+    /// it is active alongside the default Reservepay sender, and either can be used to send.
+    ///
+    /// A merchant has one custom email sender. Once it is requested, the address can only
+    /// be changed through support, including while the channel is `pending_setup`.
+    ///
+    /// Only email senders can be requested. SMS channels are set up through support.
+    ///
+    /// Only live merchants can request a custom email sender. Test merchants send with
+    /// the Reservepay default sender.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_ALLOWED" - Custom email senders can only be requested by live merchants. This error occurs when the authenticated merchant is a test merchant.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<RequestCommunicationChannelResult> RequestCommunicationChannel(RequestCommunicationChannelArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("request-communication-channel", argsMap).ConfigureAwait(false);
+        return DecodeResult<RequestCommunicationChannelResult>(result);
+    }
+
+    /// <summary>
     /// ## Request a payment
     ///
     /// Start a card payment directly from your server without requiring customer
@@ -18719,6 +20891,22 @@ public sealed class Client
         var argsMap = ToArgsMap(args);
         var result = await CallAsync("request-payment", argsMap).ConfigureAwait(false);
         return DecodeResult<string>(result);
+    }
+
+    /// <summary>
+    /// ## Resend contact invoice
+    ///
+    /// Manually triggers a resend of the contact invoice. This updates the `sent_count` and `last_sent_at` timestamp.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact invoice was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "FORBIDDEN" - Only finalized (due) or paid invoices can be sent.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<ResendContactInvoiceResult> ResendContactInvoice(ResendContactInvoiceArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("resend-contact-invoice", argsMap).ConfigureAwait(false);
+        return DecodeResult<ResendContactInvoiceResult>(result);
     }
 
     /// <summary>
@@ -19310,7 +21498,7 @@ public sealed class Client
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - No contact found with the provided recipient_id, the bank account does not exist or does not belong to the contact, or the payout method is not configured for this merchant.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INVALID_OPERATION" - The contact does not have a primary bank account. Please specify a bank_account_id.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INSUFFICIENT_BALANCE" - The merchant does not have sufficient balance to complete this payout. The requested amount exceeds the available balance in the merchant's account.</exception>
-    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INVALID_MOBILE_NUMBER" - The mobile number must be a valid local number (e.g. 0812223333) or E.164 number (e.g. +66812223333).</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INVALID_MOBILE_NUMBER" - The mobile number is invalid. It must contain digits, and be a valid local number (e.g. 0812223333) or E.164 number (e.g. +66812223333).</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INVALID_NATIONAL_ID" - The national ID must be exactly 13 digits.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INVALID_AMOUNT" - The payout amount exceeds the merchant or payout method limits.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "PAYOUTS_BLOCKED" - Payouts are currently blocked for this merchant.</exception>
@@ -19771,6 +21959,40 @@ public sealed class Client
     }
 
     /// <summary>
+    /// ## Update contact invoice
+    ///
+    /// Updates the header attributes of a pending contact invoice.
+    /// If the invoice is already finalized (status is not `pending`), this service will raise an error.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact invoice was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "FORBIDDEN" - The contact invoice is not in pending state and cannot be modified.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "VALIDATION_ERROR" - Validation failed for the provided attributes.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<UpdateContactInvoiceResult> UpdateContactInvoice(UpdateContactInvoiceArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("update-contact-invoice", argsMap).ConfigureAwait(false);
+        return DecodeResult<UpdateContactInvoiceResult>(result);
+    }
+
+    /// <summary>
+    /// ## Update contact invoice line
+    ///
+    /// Updates an existing line item in a pending contact invoice.
+    /// </summary>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The contact invoice or line item was not found.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "FORBIDDEN" - The invoice is locked and cannot be modified.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
+    /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
+    public async Task<UpdateContactInvoiceLineResult> UpdateContactInvoiceLine(UpdateContactInvoiceLineArgs args)
+    {
+        var argsMap = ToArgsMap(args);
+        var result = await CallAsync("update-contact-invoice-line", argsMap).ConfigureAwait(false);
+        return DecodeResult<UpdateContactInvoiceLineResult>(result);
+    }
+
+    /// <summary>
     /// ## Update individual details
     ///
     /// Updates personal and contact information for an individual merchant account during the onboarding process.
@@ -19812,12 +22034,19 @@ public sealed class Client
     /// <summary>
     /// ## Update an API key
     ///
-    /// Update the name of an existing API key for your merchant account. This allows you to change the descriptive
-    /// name that helps identify the key's purpose.
+    /// Update the name and, optionally, the IP allowlist of an existing API key for your merchant account.
+    /// The name is a descriptive label that helps identify the key's purpose.
     ///
-    /// The key's actual value and functionality remain unchanged - only the display name is modified.
+    /// The key's actual value and permissions remain unchanged. If you supply `ip_allowlist`, it replaces the
+    /// key's current list of allowed IPv4 CIDR ranges, so you can use it to add, edit or remove ranges. Send an
+    /// empty array to remove the restriction entirely. If you omit `ip_allowlist`, the current list is left
+    /// untouched. Once a key has an allowlist, requests made with it from any other IP address are rejected.
+    ///
+    /// Changing `ip_allowlist` is a sensitive operation and requires an authenticated user session. Requests authenticated with an API key can still rename a key, but are rejected with
+    /// `FORBIDDEN` if they supply `ip_allowlist`.
     /// </summary>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - This error occurs when no active API key with the provided ID exists in your merchant account.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "FORBIDDEN" - This error occurs when `ip_allowlist` is supplied on a request authenticated with an API key rather than a user session.</exception>
     /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
     /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
     public async Task<bool> UpdateKey(UpdateKeyArgs args)

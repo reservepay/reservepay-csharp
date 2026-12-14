@@ -401,7 +401,15 @@ public sealed class Client
         /// <summary>
         /// The display name of the bank
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("display_name")] string DisplayName
+        [property: System.Text.Json.Serialization.JsonPropertyName("display_name")] string DisplayName,
+        /// <summary>
+        /// The lowest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no minimum. Hide the bank when the payment amount is below it. An amount within the range may still have no plan; `list-installment-plans` returns the exact plans.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("min_amount")] double? MinAmount = null,
+        /// <summary>
+        /// The highest payment amount, in the smallest currency unit, that any of this bank's installment plans accepts. `null` when a plan has no maximum. Hide the bank when the payment amount is above it.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("max_amount")] double? MaxAmount = null
     );
 
     /// <summary>
@@ -433,7 +441,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("required_fields")] List<string> RequiredFields,
         /// <summary>
-        /// The banks offering installment plans for this payment method and interest bearer. Always empty for payment methods that are not installments.
+        /// The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("banks")] List<BankAttributes> Banks
     );
@@ -1318,7 +1326,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("installation_id")] string InstallationId,
         /// <summary>
-        /// The payment amount in the smallest currency unit (e.g. cents). Must be a positive integer.
+        /// The payment amount in the smallest currency unit (e.g. cents). Must be a positive integer within the minimum and maximum configured for the selected payment method, if any.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("amount")] string Amount,
         /// <summary>
@@ -1890,7 +1898,7 @@ public sealed class Client
     /// After starting the payment flow, you should poll `discover-next-action` to track the payment status
     /// and determine the next steps.
     /// </summary>
-    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INVALID_ARGUMENTS" - This error occurs when the request contains invalid or missing parameters. Common cases include: - A missing `merchant_id`, `installation_id`, `amount`, `currency`, or `payment_method` - An unsupported `currency` (must match the funding currency configured for your provider) - An installation that could not be found or does not have the requested payment method enabled - Missing customer email or mobile when required by the installation - Missing address fields when required by the installation and payment method</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INVALID_ARGUMENTS" - This error occurs when the request contains invalid or missing parameters. Common cases include: - A missing `merchant_id`, `installation_id`, `amount`, `currency`, or `payment_method` - An unsupported `currency` (must match the funding currency configured for your provider) - An `amount` below the minimum or above the maximum configured for the selected payment method - An installation that could not be found or does not have the requested payment method enabled - Missing customer email or mobile when required by the installation - Missing address fields when required by the installation and payment method</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - This error occurs when we cannot find the merchant account, installation, or card token with the IDs provided. Double check that you are using the correct IDs.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "TOKEN_ALREADY_USED" - This single-use token has already been used to create a payment session. Each single-use token can only be used once. Request a new token from `tokenize-card`.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_ENABLED" - This installation is currently disabled.</exception>
