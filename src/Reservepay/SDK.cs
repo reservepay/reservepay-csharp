@@ -443,7 +443,15 @@ public sealed class Client
         /// <summary>
         /// The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("banks")] List<BankAttributes> Banks
+        [property: System.Text.Json.Serialization.JsonPropertyName("banks")] List<BankAttributes> Banks,
+        /// <summary>
+        /// The lowest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no minimum. `select-payment-method` rejects a lower amount, so disable the payment method when the payment amount is below it.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("min_amount")] double? MinAmount = null,
+        /// <summary>
+        /// The highest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no maximum. `select-payment-method` rejects a higher amount, so disable the payment method when the payment amount is above it.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("max_amount")] double? MaxAmount = null
     );
 
     /// <summary>
@@ -1903,6 +1911,7 @@ public sealed class Client
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "TOKEN_ALREADY_USED" - This single-use token has already been used to create a payment session. Each single-use token can only be used once. Request a new token from `tokenize-card`.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_ENABLED" - This installation is currently disabled.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INSTALLMENT_NOT_ELIGIBLE" - The installment plan you provided is not eligible for this payment, for example because the card, amount, or interest bearer does not match the plan, or the plan is no longer offered.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "CARD_SCHEME_NOT_ALLOWED" - The card scheme of the provided token is not allowed for this payment method.</exception>
     /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
     /// <exception cref="global::WebFunction.Exceptions.JsonParseException">if the response body isn't valid JSON</exception>
     public async Task<string> SelectPaymentMethod(SelectPaymentMethodArgs args)

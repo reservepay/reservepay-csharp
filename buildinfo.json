@@ -1,9 +1,9 @@
 {
   "wfnVersion": "0.5.0",
   "packageHashes": {
-    "merchants": "d9f50b80c030d016f5a35cba8e67c52fa7e51a085d71f5c0ad288ade6d563f69",
-    "terminals": "6e30a60d82f3c2477a0d97910b9421e0a97c6c0624f02a8c8fb50b87522da4d0",
-    "sdk": "faa280c1b6f957f9327c5937141549f2d49f8bb9ea49ece760f5eb5725fb3b97"
+    "merchants": "727897404874d696b1b06a9aa6c6ef42832ddd5c0cb95e8934c3569809d178ed",
+    "terminals": "324db2e32ece2459f75faf057c082e923b50f23337d6e5d403a55516bed755ab",
+    "sdk": "7b2e2bf4a019f32e2a0482266e34f545090a9a13a98dc67ef43956a02dd5ef5e"
   },
-  "buildTime": "2026-12-14T17:31:59Z"
+  "buildTime": "2026-12-21T09:00:31Z"
 }

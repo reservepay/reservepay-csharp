@@ -185,7 +185,15 @@ public sealed class Client
         /// <summary>
         /// The banks offering installment plans for this payment method and interest bearer, each with the payment amount range its plans accept. Always empty for payment methods that are not installments.
         /// </summary>
-        [property: System.Text.Json.Serialization.JsonPropertyName("banks")] List<BankAttributes> Banks
+        [property: System.Text.Json.Serialization.JsonPropertyName("banks")] List<BankAttributes> Banks,
+        /// <summary>
+        /// The lowest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no minimum. `select-payment-method` rejects a lower amount, so disable the payment method when the payment amount is below it.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("min_amount")] double? MinAmount = null,
+        /// <summary>
+        /// The highest payment amount, in the smallest currency unit, that the merchant accepts with this payment method. `null` when there is no maximum. `select-payment-method` rejects a higher amount, so disable the payment method when the payment amount is above it.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("max_amount")] double? MaxAmount = null
     );
 
     /// <summary>
@@ -619,6 +627,40 @@ public sealed class Client
     }
 
     /// <summary>
+    /// RetrieveInstallationSettingsResultTerminalCapabilitiesChoice is the closed set of legal values for "terminal_capabilities".
+    /// </summary>
+    [System.Text.Json.Serialization.JsonConverter(typeof(RetrieveInstallationSettingsResultTerminalCapabilitiesChoiceConverter))]
+    public enum RetrieveInstallationSettingsResultTerminalCapabilitiesChoice
+    {
+        Capture,
+        Authorize,
+    }
+
+    private sealed class RetrieveInstallationSettingsResultTerminalCapabilitiesChoiceConverter : System.Text.Json.Serialization.JsonConverter<RetrieveInstallationSettingsResultTerminalCapabilitiesChoice>
+    {
+        public override RetrieveInstallationSettingsResultTerminalCapabilitiesChoice Read(ref System.Text.Json.Utf8JsonReader reader, Type typeToConvert, System.Text.Json.JsonSerializerOptions options)
+        {
+            var wire = reader.GetString();
+            return wire switch
+            {
+                "capture" => RetrieveInstallationSettingsResultTerminalCapabilitiesChoice.Capture,
+                "authorize" => RetrieveInstallationSettingsResultTerminalCapabilitiesChoice.Authorize,
+                _ => throw new System.Text.Json.JsonException($"unknown value for RetrieveInstallationSettingsResultTerminalCapabilitiesChoice: {wire}"),
+            };
+        }
+
+        public override void Write(System.Text.Json.Utf8JsonWriter writer, RetrieveInstallationSettingsResultTerminalCapabilitiesChoice value, System.Text.Json.JsonSerializerOptions options)
+        {
+            switch (value)
+            {
+                case RetrieveInstallationSettingsResultTerminalCapabilitiesChoice.Capture: writer.WriteStringValue("capture"); break;
+                case RetrieveInstallationSettingsResultTerminalCapabilitiesChoice.Authorize: writer.WriteStringValue("authorize"); break;
+                default: throw new System.Text.Json.JsonException($"unknown RetrieveInstallationSettingsResultTerminalCapabilitiesChoice member: {value}");
+            }
+        }
+    }
+
+    /// <summary>
     /// RetrieveInstallationSettingsResult is the result of the retrieve-installation-settings endpoint.
     /// </summary>
     public sealed record RetrieveInstallationSettingsResult(
@@ -742,6 +784,10 @@ public sealed class Client
         /// Whether the terminal is in kiosk mode.
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("terminal_kiosk_mode")] bool TerminalKioskMode,
+        /// <summary>
+        /// Which ways of taking Card Present payments the terminal should offer. `capture` authorizes and captures the payment at once: pass `capture` as true to `initiate-payment-flow`. `authorize` only holds the funds, to be captured later with `capture-payment`: pass `capture` as false. Empty when Card Present is not available on the installation.
+        /// </summary>
+        [property: System.Text.Json.Serialization.JsonPropertyName("terminal_capabilities")] List<RetrieveInstallationSettingsResultTerminalCapabilitiesChoice> TerminalCapabilities,
         /// <summary>
         /// The merchant's default for who bears installment interest. When `merchant`, the customer pays only the original amount split across the installment months. When `customer`, the customer pays the original amount plus interest. `null` when the merchant has no default configured, in which case `interest_bearer` must be passed explicitly to `list-installment-plans` and `select-payment-method`.
         /// </summary>

@@ -3007,7 +3007,7 @@ public sealed class Client
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("payment_method")] string? PaymentMethod = null,
         /// <summary>
-        /// Filter by payment method category, as configured for each payment method. Returns payments from any payment method in that category. Must match the category exactly, including case. Examples: 'mobile_banking', 'wallet'
+        /// Filter by payment method category, as configured for each payment method. Returns payments from any payment method in that category. Must match the category exactly, including case. The 'wallet' wildcard matches all payment methods in the 'ewallet_app' and 'scan_to_pay' categories except 'promptpay'. Examples: 'mobile_banking', 'wallet'
         /// </summary>
         [property: System.Text.Json.Serialization.JsonPropertyName("payment_method_category")] string? PaymentMethodCategory = null,
         /// <summary>
@@ -21685,7 +21685,7 @@ public sealed class Client
     /// It returns true if the notification was sent.
     /// </summary>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_FOUND" - The terminal could not be found.</exception>
-    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INVALID_ARGUMENT" - The payment method is not allowed or the amount is invalid.</exception>
+    /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "INVALID_ARGUMENT" - The payment method or capture value is not allowed, or the amount is invalid.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NO_INSTALLATION" - The terminal is not properly configured with an installation.</exception>
     /// <exception cref="global::WebFunction.Exceptions.BadRequestException">code "NOT_ENABLED" - This installation is currently disabled.</exception>
     /// <exception cref="global::WebFunction.Exceptions.UnexpectedStatusCodeException">if the server responds with a non-200/400 status</exception>
